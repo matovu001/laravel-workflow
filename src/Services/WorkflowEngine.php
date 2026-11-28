@@ -288,9 +288,29 @@ class WorkflowEngine
 
         $approval = WorkflowApproval::where('run_id', $run->id)
             ->where('step_key', $stepKey)
-            ->where('approver_type', $type)
-            ->when($approverId !== null, fn ($q) => $q->where('approver_id', $approverId))
-            ->when($email !== null, fn ($q) => $q->where('approver_email', $email))
+            ->where(function ($query) use ($type, $approverId, $email) {
+                if ($type === 'user') {
+                    // An internal ('user') decision can claim either a row
+                    // addressed to that specific user, or a role row — any
+                    // user holding that role may approve it. (Before this
+                    // fix, role rows could never be approved: they were
+                    // stored with approver_type 'role', but this query
+                    // only ever looked for 'user'.)
+                    $query->where(function ($q) use ($approverId) {
+                        $q->where('approver_type', 'user')->where('approver_id', $approverId);
+                    })->orWhere('approver_type', 'role');
+                } else {
+                    $query->where('approver_type', $type);
+
+                    if ($approverId !== null) {
+                        $query->where('approver_id', $approverId);
+                    }
+
+                    if ($email !== null) {
+                        $query->where('approver_email', $email);
+                    }
+                }
+            })
             ->first();
 
         if ($approval === null) {
@@ -301,7 +321,14 @@ class WorkflowEngine
             return $approval; // idempotent: the first decision stands
         }
 
-        $approval->update(['decision' => $decision, 'comment' => $comment, 'decided_at' => now()]);
+        $approval->update([
+            'decision' => $decision,
+            'comment' => $comment,
+            'decided_at' => now(),
+            // A role row is claimed by the user who decided it, so the
+            // audit log shows who actually approved.
+            'approver_id' => $approverId ?? $approval->approver_id,
+        ]);
 
         $this->log($run, $stepKey, $approval->stage, $decision, "Step '{$stepKey}' {$decision} by {$type} approver.");
 
@@ -382,8 +409,14 @@ class WorkflowEngine
         $this->log($run, $step->step_key, $step->stage, 'failed', $message);
         WorkflowFailed::dispatch($run->fresh(), ['step' => $step->step_key, 'message' => $message]);
 
-        $run->update(['status' => WorkflowRun::STATUS_FAILED]);
+        // Compensate first, then mark the run failed. compensate() sets
+        // the status to 'compensated' while it works, so the final
+        // status must be set after it — otherwise a failed run would
+        // never be 'failed', and retry() (which only accepts failed
+        // runs) could never be used.
         $this->compensate($run->fresh());
+
+        $run->update(['status' => WorkflowRun::STATUS_FAILED]);
 
         return $run->fresh();
     }
@@ -397,6 +430,23 @@ class WorkflowEngine
         $completed = $run->logs()->where('status', 'completed')->orderByDesc('id')->get();
 
         foreach ($completed as $log) {
+            // Only undo this particular completion if it has not
+            // already been undone: a 'compensated' log for the same
+            // step, written AFTER this 'completed' log, means this
+            // run of the step is already undone. (A step can have
+            // two 'completed' logs if it ran, was compensated, then
+            // ran again on a retry — the second run still needs
+            // undoing, the first one does not.)
+            $alreadyUndone = $run->logs()
+                ->where('step_key', $log->step_key)
+                ->where('status', 'compensated')
+                ->where('id', '>', $log->id)
+                ->exists();
+
+            if ($alreadyUndone) {
+                continue;
+            }
+
             $step = $this->stepsFor($run)->firstWhere('step_key', $log->step_key);
 
             if ($step === null || empty($step->compensates)) {
@@ -455,10 +505,23 @@ class WorkflowEngine
 
     protected function alreadyCompleted(WorkflowRun $run, WorkflowDefinitionStep $step): bool
     {
-        return $run->logs()
-            ->where('step_key', $step->step_key)
-            ->where('status', 'completed')
-            ->exists();
+        // A step counts as completed only if its latest outcome is a
+        // completion. A step that was completed and then compensated
+        // (its side effect was undone) must run again on retry —
+        // otherwise a retried run would finish without ever re-doing
+        // the undone step (for example, the leave balance would never
+        // be deducted again after a retry).
+        $completed = false;
+
+        foreach ($run->logs()->where('step_key', $step->step_key)->orderBy('id')->get() as $log) {
+            if ($log->status === 'completed') {
+                $completed = true;
+            } elseif ($log->status === 'compensated') {
+                $completed = false;
+            }
+        }
+
+        return $completed;
     }
 
     protected function log(WorkflowRun $run, ?string $stepKey, ?int $stage, string $status, ?string $message): WorkflowRunLog

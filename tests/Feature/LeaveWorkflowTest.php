@@ -1,98 +1,88 @@
 <?php
 
-namespace Matrich\Workflow\Tests\Feature;
-
 use Matrich\Workflow\Models\WorkflowRun;
-use Matrich\Workflow\Services\WorkflowEngine;
-use Matrich\Workflow\Support\ExampleWorkflows;
-use Matrich\Workflow\Tests\TestCase;
 
-class LeaveWorkflowTest extends TestCase
-{
-    /** @test */
-    public function three_day_leave_completes_after_manager_approval_without_hr(): void
-    {
-        ExampleWorkflows::leaveApproval();
-        $engine = app(WorkflowEngine::class);
+it('completes a 3-day leave after manager approval, without HR', function () {
+    $run = startLeave(['days' => 3, 'leave_balance' => 20]);
 
-        $run = $engine->start('leave-approval', [
-            'employee_id' => 1, 'days' => 3, 'leave_balance' => 20,
-        ]);
+    expect($run->status)->toBe(WorkflowRun::STATUS_WAITING_APPROVAL);
+    // HR step was skipped: days (3) is not > 5.
+    expect($run->logs()->where('step_key', 'notify_hr')->where('status', 'skipped')->exists())->toBeTrue();
 
-        $this->assertSame(WorkflowRun::STATUS_WAITING_APPROVAL, $run->status);
-        // HR step was skipped: days (3) is not > 5.
-        $this->assertTrue($run->logs()->where('step_key', 'notify_hr')->where('status', 'skipped')->exists());
+    engine()->approve($run->fresh(), 'notify_manager', 2, 'approved');
 
-        $engine->approve($run->fresh(), 'notify_manager', 2, 'approved');
+    $run = $run->fresh();
+    expect($run->status)->toBe(WorkflowRun::STATUS_COMPLETED);
+    expect($run->subject_data['leave_balance'])->toBe(17); // 20 - 3
+    expect($run->subject_data['balance_deducted'])->toBeTrue();
+});
 
-        $run = $run->fresh();
-        $this->assertSame(WorkflowRun::STATUS_COMPLETED, $run->status);
-        $this->assertSame(17, $run->subject_data['leave_balance']); // 20 - 3
-        $this->assertTrue($run->subject_data['balance_deducted']);
-    }
+it('waits for HR after the manager when leave is 7 days', function () {
+    $run = startLeave(['days' => 7, 'leave_balance' => 20]);
 
-    /** @test */
-    public function seven_day_leave_waits_for_hr_after_manager_approval(): void
-    {
-        ExampleWorkflows::leaveApproval();
-        $engine = app(WorkflowEngine::class);
+    engine()->approve($run->fresh(), 'notify_manager', 2, 'approved');
+    expect($run->fresh()->status)->toBe(WorkflowRun::STATUS_WAITING_APPROVAL);
 
-        $run = $engine->start('leave-approval', [
-            'employee_id' => 1, 'days' => 7, 'leave_balance' => 20,
-        ]);
+    engine()->approve($run->fresh(), 'notify_hr', 3, 'approved');
+    expect($run->fresh()->status)->toBe(WorkflowRun::STATUS_COMPLETED);
+    expect($run->fresh()->subject_data['leave_balance'])->toBe(13);
+});
 
-        $engine->approve($run->fresh(), 'notify_manager', 2, 'approved');
-        $this->assertSame(WorkflowRun::STATUS_WAITING_APPROVAL, $run->fresh()->status);
+it('skips HR for exactly 5 days, because the rule is days > 5', function () {
+    $run = startLeave(['days' => 5, 'leave_balance' => 20]);
 
-        $engine->approve($run->fresh(), 'notify_hr', 3, 'approved');
-        $this->assertSame(WorkflowRun::STATUS_COMPLETED, $run->fresh()->status);
-        $this->assertSame(13, $run->fresh()->subject_data['leave_balance']);
-    }
+    engine()->approve($run->fresh(), 'notify_manager', 2, 'approved');
 
-    /** @test */
-    public function leave_with_insufficient_balance_fails(): void
-    {
-        ExampleWorkflows::leaveApproval();
-        $engine = app(WorkflowEngine::class);
+    $run = $run->fresh();
+    expect($run->status)->toBe(WorkflowRun::STATUS_COMPLETED);
+    expect($run->logs()->where('step_key', 'notify_hr')->where('status', 'skipped')->exists())->toBeTrue();
+    expect($run->subject_data['leave_balance'])->toBe(15);
+});
 
-        $run = $engine->start('leave-approval', [
-            'employee_id' => 1, 'days' => 10, 'leave_balance' => 2,
-        ]);
+it('requires HR for 6 days, just over the threshold', function () {
+    $run = startLeave(['days' => 6, 'leave_balance' => 20]);
 
-        $this->assertSame(WorkflowRun::STATUS_FAILED, $run->fresh()->status);
-    }
+    engine()->approve($run->fresh(), 'notify_manager', 2, 'approved');
+    expect($run->fresh()->status)->toBe(WorkflowRun::STATUS_WAITING_APPROVAL);
+    expect($run->fresh()->logs()->where('step_key', 'notify_hr')->where('status', 'waiting_approval')->exists())->toBeTrue();
 
-    /** @test */
-    public function manager_rejection_rejects_the_run(): void
-    {
-        ExampleWorkflows::leaveApproval();
-        $engine = app(WorkflowEngine::class);
+    engine()->approve($run->fresh(), 'notify_hr', 3, 'approved');
+    expect($run->fresh()->status)->toBe(WorkflowRun::STATUS_COMPLETED);
+    expect($run->fresh()->subject_data['leave_balance'])->toBe(14);
+});
 
-        $run = $engine->start('leave-approval', [
-            'employee_id' => 1, 'days' => 3, 'leave_balance' => 20,
-        ]);
+it('fails a leave request with insufficient balance', function () {
+    $run = startLeave(['days' => 10, 'leave_balance' => 2]);
 
-        $engine->reject($run->fresh(), 'notify_manager', 2, 'Not this week.');
+    $run = $run->fresh();
+    expect($run->status)->toBe(WorkflowRun::STATUS_FAILED);
+    expect($run->subject_data['leave_balance'])->toBe(2); // nothing deducted
+    expect($run->logs()->where('step_key', 'validate_leave_balance')->where('status', 'failed')->exists())->toBeTrue();
+});
 
-        $this->assertSame(WorkflowRun::STATUS_REJECTED, $run->fresh()->status);
-        $this->assertSame(20, $run->fresh()->subject_data['leave_balance']); // nothing deducted
-    }
+it('fails a leave request with zero days', function () {
+    $run = startLeave(['days' => 0, 'leave_balance' => 20]);
 
-    /** @test */
-    public function approving_twice_is_idempotent(): void
-    {
-        ExampleWorkflows::leaveApproval();
-        $engine = app(WorkflowEngine::class);
+    expect($run->fresh()->status)->toBe(WorkflowRun::STATUS_FAILED);
+});
 
-        $run = $engine->start('leave-approval', [
-            'employee_id' => 1, 'days' => 3, 'leave_balance' => 20,
-        ]);
+it('rejects the run when the manager rejects, and deducts nothing', function () {
+    $run = startLeave(['days' => 3, 'leave_balance' => 20]);
 
-        $first = $engine->approve($run->fresh(), 'notify_manager', 2, 'approved');
-        $second = $engine->approve($run->fresh(), 'notify_manager', 2, 'approved');
+    engine()->reject($run->fresh(), 'notify_manager', 2, 'Not this week.');
 
-        $this->assertSame($first->id, $second->id);
-        $this->assertSame(1, $run->fresh()->approvals()->where('step_key', 'notify_manager')->count());
-        $this->assertSame(17, $run->fresh()->subject_data['leave_balance']); // deducted exactly once
-    }
-}
+    $run = $run->fresh();
+    expect($run->status)->toBe(WorkflowRun::STATUS_REJECTED);
+    expect($run->subject_data['leave_balance'])->toBe(20); // nothing deducted
+});
+
+it('approving twice is idempotent: the balance is deducted exactly once', function () {
+    $run = startLeave(['days' => 3, 'leave_balance' => 20]);
+
+    $first = engine()->approve($run->fresh(), 'notify_manager', 2, 'approved');
+    $second = engine()->approve($run->fresh(), 'notify_manager', 2, 'approved');
+
+    expect($second->id)->toBe($first->id);
+    expect($run->fresh()->approvals()->where('step_key', 'notify_manager')->count())->toBe(1);
+    expect($run->fresh()->subject_data['leave_balance'])->toBe(17); // deducted exactly once
+});

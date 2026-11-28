@@ -17,6 +17,12 @@ abstract class TestCase extends BaseTestCase
     {
         $app['config']->set('database.default', 'testing');
         $app['config']->set('queue.default', 'sync');
+
+        // Load the package's own routes in tests, so the signed external
+        // approval links exist (SendExternalApprovalJob builds a signed
+        // URL to the 'workflow.external-approval.show' route). In a real
+        // app these routes are off by default — see config/workflow.php.
+        $app['config']->set('workflow.load_routes', true);
     }
 
     protected function defineDatabaseMigrations(): void

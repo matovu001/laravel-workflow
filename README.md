@@ -4,11 +4,11 @@ A database-configurable workflow engine for Laravel 12.
 
 Build workflows with **sequential and parallel steps**, **internal and external approvals**, and **rule-based routing** — without editing the engine. Steps live in the database, every step is a small single-purpose **Action** class, and long-running work runs as queued **Jobs**.
 
-> **⚠️ Not verified on this machine:** PHP is **not installed** on the machine this package was written on, so `php -l`, `composer install` and `vendor/bin/phpunit` could **not** be run here. Before you trust this package, run on your own machine:
+> **⚠️ Not verified on this machine:** PHP is **not installed** on the machine this package was written on, so `php -l`, `composer install` and `vendor/bin/pest` could **not** be run here. Before you trust this package, run on your own machine:
 >
 > ```bash
 > composer install
-> vendor/bin/phpunit
+> vendor/bin/pest
 > ```
 >
 > and report any errors. The code was written carefully, but only your machine can prove it runs.
@@ -101,10 +101,12 @@ Runs snapshot the definition version they started with, so changing a definition
 ## Tests
 
 ```bash
-vendor/bin/phpunit
+vendor/bin/pest
 ```
 
-Tests cover the sequential happy path, parallel `all` / `any`, rule skipping by amount and by qualification, external approval tokens, idempotent deduct, compensation in reverse, and retry.
+Tests are written in [Pest](https://pestphp.com/), every test an `it('...')` case with `expect()` assertions — see [docs/testing.md](docs/testing.md).
+
+Tests cover the sequential happy path (leave, expense, money), parallel `all` / `any` / `majority` including rejection in a parallel group, the rule engine (every operator, AND/OR groups, routing by amount, days, qualification, role, department and country), internal and external approvals (expired, reused and forged tokens, signed links with no login), idempotent deduct/release, compensation in reverse, retry, the audit log, every event, definition versioning, the step registry, and the queued Jobs.
 
 ## License
 
