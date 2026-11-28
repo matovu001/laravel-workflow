@@ -1,8 +1,8 @@
 <?php
 
-namespace Matovu\Workflow\Actions;
+namespace Matrich\Workflow\Actions;
 
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Models\WorkflowRun;
 
 /** Money-approval example: validate the payment details before any approval is requested. */
 class ValidatePaymentAction extends Action

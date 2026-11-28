@@ -30,9 +30,9 @@ The tests use Orchestra Testbench with an in-memory SQLite database, and the que
 ## Writing your own test
 
 ```php
-use Matovu\Workflow\Services\WorkflowEngine;
-use Matovu\Workflow\Support\ExampleWorkflows;
-use Matovu\Workflow\Tests\TestCase;
+use Matrich\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Support\ExampleWorkflows;
+use Matrich\Workflow\Tests\TestCase;
 
 class MyWorkflowTest extends TestCase
 {
@@ -52,4 +52,4 @@ class MyWorkflowTest extends TestCase
 }
 ```
 
-Extend `Matovu\Workflow\Tests\TestCase` — it boots Testbench, loads the package migrations and sets the queue to `sync` for you.
+Extend `Matrich\Workflow\Tests\TestCase` — it boots Testbench, loads the package migrations and sets the queue to `sync` for you.

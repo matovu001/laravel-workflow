@@ -40,13 +40,13 @@ php artisan migrate
 Then seed the examples (optional):
 
 ```bash
-php artisan db:seed --class="Matovu\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
+php artisan db:seed --class="Matrich\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
 ```
 
 ## Your first workflow — leave approval, in 5 lines
 
 ```php
-use Matovu\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Services\WorkflowEngine;
 
 $engine = app(WorkflowEngine::class);
 

@@ -1,8 +1,8 @@
 <?php
 
-namespace Matovu\Workflow\Support;
+namespace Matrich\Workflow\Support;
 
-use Matovu\Workflow\Models\WorkflowDefinition;
+use Matrich\Workflow\Models\WorkflowDefinition;
 
 /**
  * Creates the three example workflows from the docs.

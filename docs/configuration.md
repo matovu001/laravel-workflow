@@ -37,7 +37,7 @@ Open `config/workflow.php`. The important settings:
 
 'steps' => [
     // step key => Action class. Add your own Actions here.
-    'validate_leave_balance' => \Matovu\Workflow\Actions\ValidateLeaveBalanceAction::class,
+    'validate_leave_balance' => \Matrich\Workflow\Actions\ValidateLeaveBalanceAction::class,
 ],
 ```
 

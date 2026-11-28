@@ -1,8 +1,8 @@
 <?php
 
-namespace Matovu\Workflow\Actions;
+namespace Matrich\Workflow\Actions;
 
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Models\WorkflowRun;
 
 /**
  * The base class for every workflow step.

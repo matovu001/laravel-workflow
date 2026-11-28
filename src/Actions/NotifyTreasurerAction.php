@@ -1,9 +1,9 @@
 <?php
 
-namespace Matovu\Workflow\Actions;
+namespace Matrich\Workflow\Actions;
 
-use Matovu\Workflow\Jobs\SendExternalApprovalJob;
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Jobs\SendExternalApprovalJob;
+use Matrich\Workflow\Models\WorkflowRun;
 
 /**
  * Money-approval example: the treasurer is EXTERNAL — they get a signed

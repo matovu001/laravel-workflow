@@ -1,12 +1,12 @@
 <?php
 
-namespace Matovu\Workflow\Http\Controllers;
+namespace Matrich\Workflow\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Matovu\Workflow\Exceptions\ApprovalException;
-use Matovu\Workflow\Models\ExternalApprovalToken;
-use Matovu\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Exceptions\ApprovalException;
+use Matrich\Workflow\Models\ExternalApprovalToken;
+use Matrich\Workflow\Services\WorkflowEngine;
 
 /**
  * External approvals: no login required.

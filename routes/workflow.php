@@ -1,8 +1,8 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Matovu\Workflow\Http\Controllers\ApprovalController;
-use Matovu\Workflow\Http\Controllers\ExternalApprovalController;
+use Matrich\Workflow\Http\Controllers\ApprovalController;
+use Matrich\Workflow\Http\Controllers\ExternalApprovalController;
 
 /*
 |--------------------------------------------------------------------------

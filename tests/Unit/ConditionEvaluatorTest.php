@@ -1,9 +1,9 @@
 <?php
 
-namespace Matovu\Workflow\Tests\Unit;
+namespace Matrich\Workflow\Tests\Unit;
 
-use Matovu\Workflow\Rules\ConditionEvaluator;
-use Matovu\Workflow\Tests\TestCase;
+use Matrich\Workflow\Rules\ConditionEvaluator;
+use Matrich\Workflow\Tests\TestCase;
 
 class ConditionEvaluatorTest extends TestCase
 {

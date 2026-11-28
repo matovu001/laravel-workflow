@@ -1,9 +1,9 @@
 <?php
 
-namespace Matovu\Workflow\Events;
+namespace Matrich\Workflow\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Models\WorkflowRun;
 
 /** Fired when this workflow event happens. Listen in your app to react (notify, audit, sync). */
 class WorkflowStarted

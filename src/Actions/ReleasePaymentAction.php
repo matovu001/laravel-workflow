@@ -1,9 +1,9 @@
 <?php
 
-namespace Matovu\Workflow\Actions;
+namespace Matrich\Workflow\Actions;
 
 use Illuminate\Support\Facades\DB;
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Models\WorkflowRun;
 
 /** Money-approval example: release the payment. Idempotent — a second run does nothing. */
 class ReleasePaymentAction extends Action

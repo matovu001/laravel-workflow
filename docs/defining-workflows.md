@@ -7,7 +7,7 @@ A workflow has two parts: a **definition** (the blueprint) and **steps** (the ro
 In code (for example in a seeder):
 
 ```php
-use Matovu\Workflow\Models\WorkflowDefinition;
+use Matrich\Workflow\Models\WorkflowDefinition;
 
 $definition = WorkflowDefinition::create([
     'slug' => 'leave-approval',
@@ -20,7 +20,7 @@ $definition = WorkflowDefinition::create([
 Or use the example seeder that ships with the package:
 
 ```bash
-php artisan db:seed --class="Matovu\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
+php artisan db:seed --class="Matrich\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
 ```
 
 ## Step 2 — Add steps
@@ -61,7 +61,7 @@ $definition->steps()->create([
 ## Step 3 — Start it
 
 ```php
-$engine = app(\Matovu\Workflow\Services\WorkflowEngine::class);
+$engine = app(\Matrich\Workflow\Services\WorkflowEngine::class);
 
 $run = $engine->start('leave-approval', [
     'employee_id' => 1,

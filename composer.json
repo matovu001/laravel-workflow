@@ -22,18 +22,18 @@
     },
     "autoload": {
         "psr-4": {
-            "Matovu\\Workflow\\": "src/"
+            "Matrich\\Workflow\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Matovu\\Workflow\\Tests\\": "tests/"
+            "Matrich\\Workflow\\Tests\\": "tests/"
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "Matovu\\Workflow\\WorkflowServiceProvider"
+                "Matrich\\Workflow\\WorkflowServiceProvider"
             ]
         }
     },

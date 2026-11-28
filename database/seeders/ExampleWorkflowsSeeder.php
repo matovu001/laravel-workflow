@@ -1,14 +1,14 @@
 <?php
 
-namespace Matovu\Workflow\Database\Seeders;
+namespace Matrich\Workflow\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Matovu\Workflow\Support\ExampleWorkflows;
+use Matrich\Workflow\Support\ExampleWorkflows;
 
 /**
  * Seed the three example workflows.
  *
- *   php artisan db:seed --class="Matovu\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
+ *   php artisan db:seed --class="Matrich\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
  *
  * Or copy this file into your app's database/seeders and change the steps.
  */

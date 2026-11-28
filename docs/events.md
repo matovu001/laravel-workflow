@@ -21,7 +21,7 @@ Every event carries the `WorkflowRun` and a `context` array (for example `['step
 // app/Listeners/SendApprovalEmail.php
 namespace App\Listeners;
 
-use Matovu\Workflow\Events\ApprovalRequested;
+use Matrich\Workflow\Events\ApprovalRequested;
 
 class SendApprovalEmail
 {
@@ -37,10 +37,10 @@ Register it in `app/Providers/EventServiceProvider.php` (or with `Event::listen`
 
 ```php
 protected $listen = [
-    \Matovu\Workflow\Events\ApprovalRequested::class => [
+    \Matrich\Workflow\Events\ApprovalRequested::class => [
         \App\Listeners\SendApprovalEmail::class,
     ],
-    \Matovu\Workflow\Events\WorkflowCompleted::class => [
+    \Matrich\Workflow\Events\WorkflowCompleted::class => [
         \App\Listeners\NotifyRequester::class,
     ],
 ];

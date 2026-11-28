@@ -1,8 +1,8 @@
 <?php
 
-namespace Matovu\Workflow\Tests;
+namespace Matrich\Workflow\Tests;
 
-use Matovu\Workflow\WorkflowServiceProvider;
+use Matrich\Workflow\WorkflowServiceProvider;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 
 /** Base test case: in-memory SQLite, package migrations, fake queue. */

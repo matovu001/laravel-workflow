@@ -1,11 +1,11 @@
 <?php
 
-namespace Matovu\Workflow\Tests\Unit;
+namespace Matrich\Workflow\Tests\Unit;
 
-use Matovu\Workflow\Actions\ValidateLeaveBalanceAction;
-use Matovu\Workflow\Exceptions\StepNotFoundException;
-use Matovu\Workflow\Services\StepRegistry;
-use Matovu\Workflow\Tests\TestCase;
+use Matrich\Workflow\Actions\ValidateLeaveBalanceAction;
+use Matrich\Workflow\Exceptions\StepNotFoundException;
+use Matrich\Workflow\Services\StepRegistry;
+use Matrich\Workflow\Tests\TestCase;
 
 class StepRegistryTest extends TestCase
 {

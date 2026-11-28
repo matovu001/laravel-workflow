@@ -1,8 +1,8 @@
 <?php
 
-namespace Matovu\Workflow\Actions;
+namespace Matrich\Workflow\Actions;
 
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Models\WorkflowRun;
 
 /** Leave example: fail the run if the employee does not have enough leave days left. */
 class ValidateLeaveBalanceAction extends Action

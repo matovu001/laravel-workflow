@@ -1,8 +1,8 @@
 <?php
 
-namespace Matovu\Workflow\Rules;
+namespace Matrich\Workflow\Rules;
 
-use Matovu\Workflow\Exceptions\InvalidRuleException;
+use Matrich\Workflow\Exceptions\InvalidRuleException;
 
 /**
  * Evaluates a step's rule against the subject's data.

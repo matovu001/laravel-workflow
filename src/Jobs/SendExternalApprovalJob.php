@@ -1,6 +1,6 @@
 <?php
 
-namespace Matovu\Workflow\Jobs;
+namespace Matrich\Workflow\Jobs;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -9,8 +9,8 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
-use Matovu\Workflow\Models\ExternalApprovalToken;
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Models\ExternalApprovalToken;
+use Matrich\Workflow\Models\WorkflowRun;
 
 /**
  * Creates the external approver's token and sends them the signed link.

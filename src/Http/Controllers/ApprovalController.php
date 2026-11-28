@@ -1,11 +1,11 @@
 <?php
 
-namespace Matovu\Workflow\Http\Controllers;
+namespace Matrich\Workflow\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Matovu\Workflow\Models\WorkflowRun;
-use Matovu\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Services\WorkflowEngine;
 
 /**
  * Internal approvals: the approver is a logged-in user of your app.

@@ -1,10 +1,10 @@
 <?php
 
-namespace Matovu\Workflow;
+namespace Matrich\Workflow;
 
 use Illuminate\Support\ServiceProvider;
-use Matovu\Workflow\Services\StepRegistry;
-use Matovu\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Services\StepRegistry;
+use Matrich\Workflow\Services\WorkflowEngine;
 
 /**
  * Registers the workflow engine, the step registry and the package's

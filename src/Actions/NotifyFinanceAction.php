@@ -1,9 +1,9 @@
 <?php
 
-namespace Matovu\Workflow\Actions;
+namespace Matrich\Workflow\Actions;
 
-use Matovu\Workflow\Jobs\NotifyApproverJob;
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Jobs\NotifyApproverJob;
+use Matrich\Workflow\Models\WorkflowRun;
 
 /** Expense example: notify Finance and pause for finance approval (only when the rule "amount > 500" matched). */
 class NotifyFinanceAction extends Action

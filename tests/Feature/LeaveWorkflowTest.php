@@ -1,11 +1,11 @@
 <?php
 
-namespace Matovu\Workflow\Tests\Feature;
+namespace Matrich\Workflow\Tests\Feature;
 
-use Matovu\Workflow\Models\WorkflowRun;
-use Matovu\Workflow\Services\WorkflowEngine;
-use Matovu\Workflow\Support\ExampleWorkflows;
-use Matovu\Workflow\Tests\TestCase;
+use Matrich\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Support\ExampleWorkflows;
+use Matrich\Workflow\Tests\TestCase;
 
 class LeaveWorkflowTest extends TestCase
 {

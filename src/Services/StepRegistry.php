@@ -1,9 +1,9 @@
 <?php
 
-namespace Matovu\Workflow\Services;
+namespace Matrich\Workflow\Services;
 
-use Matovu\Workflow\Actions\Action;
-use Matovu\Workflow\Exceptions\StepNotFoundException;
+use Matrich\Workflow\Actions\Action;
+use Matrich\Workflow\Exceptions\StepNotFoundException;
 
 /**
  * Maps a step key (the string stored in the database) to an Action class.

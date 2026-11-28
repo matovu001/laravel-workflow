@@ -1,9 +1,9 @@
 <?php
 
-namespace Matovu\Workflow\Actions;
+namespace Matrich\Workflow\Actions;
 
-use Matovu\Workflow\Jobs\NotifyApproverJob;
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Jobs\NotifyApproverJob;
+use Matrich\Workflow\Models\WorkflowRun;
 
 /**
  * Leave example: notify the manager and pause for their approval.

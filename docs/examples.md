@@ -3,7 +3,7 @@
 Three workflows ship with the package. Seed them with:
 
 ```bash
-php artisan db:seed --class="Matovu\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
+php artisan db:seed --class="Matrich\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
 ```
 
 Or copy `src/Support/ExampleWorkflows.php` and change the steps.

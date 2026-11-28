@@ -1,6 +1,6 @@
 <?php
 
-namespace Matovu\Workflow\Models;
+namespace Matrich\Workflow\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;

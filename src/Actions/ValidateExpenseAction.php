@@ -1,8 +1,8 @@
 <?php
 
-namespace Matovu\Workflow\Actions;
+namespace Matrich\Workflow\Actions;
 
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Models\WorkflowRun;
 
 /** Expense example: fail the run if the amount is missing or not positive. */
 class ValidateExpenseAction extends Action

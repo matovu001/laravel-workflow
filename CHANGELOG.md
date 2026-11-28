@@ -2,6 +2,10 @@
 
 All notable changes to `matovu001/laravel-workflow` will be documented here.
 
+## Unreleased
+
+- Namespace changed from `Matovu\Workflow` to `Matrich\Workflow` (all classes, config, tests and docs). Package name stays `matovu001/laravel-workflow`.
+
 ## 0.1.0 — 2026-11-28
 
 - Initial release.

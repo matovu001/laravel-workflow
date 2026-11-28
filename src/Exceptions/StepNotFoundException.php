@@ -1,6 +1,6 @@
 <?php
 
-namespace Matovu\Workflow\Exceptions;
+namespace Matrich\Workflow\Exceptions;
 
 /** Thrown when a step key has no Action registered in the StepRegistry. */
 class StepNotFoundException extends WorkflowException

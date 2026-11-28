@@ -1,12 +1,12 @@
 <?php
 
-namespace Matovu\Workflow\Tests\Feature;
+namespace Matrich\Workflow\Tests\Feature;
 
-use Matovu\Workflow\Models\ExternalApprovalToken;
-use Matovu\Workflow\Models\WorkflowRun;
-use Matovu\Workflow\Services\WorkflowEngine;
-use Matovu\Workflow\Support\ExampleWorkflows;
-use Matovu\Workflow\Tests\TestCase;
+use Matrich\Workflow\Models\ExternalApprovalToken;
+use Matrich\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Support\ExampleWorkflows;
+use Matrich\Workflow\Tests\TestCase;
 
 class ExternalApprovalTest extends TestCase
 {
@@ -32,7 +32,7 @@ class ExternalApprovalTest extends TestCase
         $this->assertTrue($run->fresh()->subject_data['payment_released']);
 
         // Reusing the same link must fail.
-        $this->expectException(\Matovu\Workflow\Exceptions\ApprovalException::class);
+        $this->expectException(\Matrich\Workflow\Exceptions\ApprovalException::class);
         $engine->approveViaToken($token->token, 'approved');
     }
 }

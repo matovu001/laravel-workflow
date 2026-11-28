@@ -1,13 +1,13 @@
 <?php
 
-namespace Matovu\Workflow\Tests\Feature;
+namespace Matrich\Workflow\Tests\Feature;
 
-use Matovu\Workflow\Actions\Action;
-use Matovu\Workflow\Actions\ActionResult;
-use Matovu\Workflow\Models\WorkflowRun;
-use Matovu\Workflow\Services\WorkflowEngine;
-use Matovu\Workflow\Support\ExampleWorkflows;
-use Matovu\Workflow\Tests\TestCase;
+use Matrich\Workflow\Actions\Action;
+use Matrich\Workflow\Actions\ActionResult;
+use Matrich\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Support\ExampleWorkflows;
+use Matrich\Workflow\Tests\TestCase;
 
 class CompensationTest extends TestCase
 {
@@ -18,7 +18,7 @@ class CompensationTest extends TestCase
         $engine = app(WorkflowEngine::class);
 
         // Make the final notification fail, after the balance was deducted.
-        app(\Matovu\Workflow\Services\StepRegistry::class)->register('notify_employee', FailingNotifyAction::class);
+        app(\Matrich\Workflow\Services\StepRegistry::class)->register('notify_employee', FailingNotifyAction::class);
 
         $run = $engine->start('leave-approval', ['employee_id' => 1, 'days' => 3, 'leave_balance' => 20]);
         $engine->approve($run->fresh(), 'notify_manager', 2, 'approved');

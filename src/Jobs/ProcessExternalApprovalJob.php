@@ -1,14 +1,14 @@
 <?php
 
-namespace Matovu\Workflow\Jobs;
+namespace Matrich\Workflow\Jobs;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Matovu\Workflow\Models\WorkflowRun;
-use Matovu\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Services\WorkflowEngine;
 
 /** Records an external approver's decision in the background (after the signed link is used). */
 class ProcessExternalApprovalJob implements ShouldQueue

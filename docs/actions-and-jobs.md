@@ -9,9 +9,9 @@ Every step is one Action class. An Action is invokable, has one responsibility, 
 
 namespace App\Workflows\Actions;
 
-use Matovu\Workflow\Actions\Action;
-use Matovu\Workflow\Actions\ActionResult;
-use Matovu\Workflow\Models\WorkflowRun;
+use Matrich\Workflow\Actions\Action;
+use Matrich\Workflow\Actions\ActionResult;
+use Matrich\Workflow\Models\WorkflowRun;
 
 class ValidateLeaveBalanceAction extends Action
 {
@@ -44,7 +44,7 @@ Throwing an exception inside `handle()` also fails the step.
 1. Write the Action class (as above).
 2. Register it — in `config/workflow.php` under `steps`, or at runtime:
    ```php
-   app(\Matovu\Workflow\Services\StepRegistry::class)
+   app(\Matrich\Workflow\Services\StepRegistry::class)
        ->register('my_step', MyAction::class);
    ```
 3. Add a `workflow_definition_steps` row with `step_key = 'my_step'`.
@@ -92,7 +92,7 @@ $engine->startAsync('leave-approval', $subject);
 Or dispatch the Job yourself:
 
 ```php
-use Matovu\Workflow\Jobs\RunStepJob;
+use Matrich\Workflow\Jobs\RunStepJob;
 
 RunStepJob::dispatch($run);
 ```

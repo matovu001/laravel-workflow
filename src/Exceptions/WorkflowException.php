@@ -1,6 +1,6 @@
 <?php
 
-namespace Matovu\Workflow\Exceptions;
+namespace Matrich\Workflow\Exceptions;
 
 use Exception;
 

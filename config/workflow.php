@@ -70,17 +70,17 @@ return [
     */
     'steps' => [
         // Leave approval example
-        'validate_leave_balance' => \Matovu\Workflow\Actions\ValidateLeaveBalanceAction::class,
-        'notify_manager' => \Matovu\Workflow\Actions\NotifyManagerAction::class,
-        'notify_hr' => \Matovu\Workflow\Actions\NotifyHrAction::class,
-        'deduct_leave_balance' => \Matovu\Workflow\Actions\DeductLeaveBalanceAction::class,
-        'notify_employee' => \Matovu\Workflow\Actions\NotifyEmployeeAction::class,
+        'validate_leave_balance' => \Matrich\Workflow\Actions\ValidateLeaveBalanceAction::class,
+        'notify_manager' => \Matrich\Workflow\Actions\NotifyManagerAction::class,
+        'notify_hr' => \Matrich\Workflow\Actions\NotifyHrAction::class,
+        'deduct_leave_balance' => \Matrich\Workflow\Actions\DeductLeaveBalanceAction::class,
+        'notify_employee' => \Matrich\Workflow\Actions\NotifyEmployeeAction::class,
         // Expense approval example
-        'validate_expense' => \Matovu\Workflow\Actions\ValidateExpenseAction::class,
-        'notify_finance' => \Matovu\Workflow\Actions\NotifyFinanceAction::class,
+        'validate_expense' => \Matrich\Workflow\Actions\ValidateExpenseAction::class,
+        'notify_finance' => \Matrich\Workflow\Actions\NotifyFinanceAction::class,
         // Money approval example
-        'validate_payment' => \Matovu\Workflow\Actions\ValidatePaymentAction::class,
-        'notify_treasurer' => \Matovu\Workflow\Actions\NotifyTreasurerAction::class,
-        'release_payment' => \Matovu\Workflow\Actions\ReleasePaymentAction::class,
+        'validate_payment' => \Matrich\Workflow\Actions\ValidatePaymentAction::class,
+        'notify_treasurer' => \Matrich\Workflow\Actions\NotifyTreasurerAction::class,
+        'release_payment' => \Matrich\Workflow\Actions\ReleasePaymentAction::class,
     ],
 ];

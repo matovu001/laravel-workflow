@@ -6,12 +6,12 @@
  * Run this in a Laravel app that has matovu001/laravel-workflow
  * installed and the example workflows seeded:
  *
- *   php artisan db:seed --class="Matovu\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
+ *   php artisan db:seed --class="Matrich\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
  *
  * Then, for example, paste this into a route or a Tinker session.
  */
 
-use Matovu\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Services\WorkflowEngine;
 
 $engine = app(WorkflowEngine::class);
 

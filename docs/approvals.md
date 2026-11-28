@@ -18,7 +18,7 @@ An internal approver is a user of your app. Define them by role (or by user id) 
 Record a decision from your controller (or use the package routes — see below):
 
 ```php
-use Matovu\Workflow\Services\WorkflowEngine;
+use Matrich\Workflow\Services\WorkflowEngine;
 
 $engine = app(WorkflowEngine::class);
 

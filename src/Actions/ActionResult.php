@@ -1,6 +1,6 @@
 <?php
 
-namespace Matovu\Workflow\Actions;
+namespace Matrich\Workflow\Actions;
 
 /** What an Action returns to the engine. */
 class ActionResult
