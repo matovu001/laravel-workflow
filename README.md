@@ -1,0 +1,111 @@
+# matovu001/laravel-workflow
+
+A database-configurable workflow engine for Laravel 12.
+
+Build workflows with **sequential and parallel steps**, **internal and external approvals**, and **rule-based routing** — without editing the engine. Steps live in the database, every step is a small single-purpose **Action** class, and long-running work runs as queued **Jobs**.
+
+> **⚠️ Not verified on this machine:** PHP is **not installed** on the machine this package was written on, so `php -l`, `composer install` and `vendor/bin/phpunit` could **not** be run here. Before you trust this package, run on your own machine:
+>
+> ```bash
+> composer install
+> vendor/bin/phpunit
+> ```
+>
+> and report any errors. The code was written carefully, but only your machine can prove it runs.
+
+## What it does
+
+| Feature | How |
+|---|---|
+| Sequential steps | Stages run in order: 1, 2, 3… |
+| Parallel steps | Steps in a `parallel_group` run together; approval strategy `all`, `any` or `majority` |
+| Internal approvals | By user id or role; the workflow pauses until someone approves |
+| External approvals | A signed, expiring email link — no login needed |
+| Rule-based routing | A step only runs when its rule matches — amount, days, qualification, role, department, country, anything on the subject |
+| Database-configurable | Steps, order, thresholds and on/off switches are rows in `workflow_definitions` / `workflow_definition_steps` |
+| Action pattern | One Action class per step. Adding a step = adding one class + one row |
+| Jobs | Notifications, external emails and heavy steps run as queued Jobs with retries |
+| Safe | Idempotent side effects, row locks, compensation in reverse, audit log after every step, events for everything |
+
+## Install — 5 minutes
+
+```bash
+composer require matovu001/laravel-workflow
+php artisan vendor:publish --tag=workflow-config
+php artisan migrate
+php artisan queue:table
+php artisan migrate
+```
+
+Then seed the examples (optional):
+
+```bash
+php artisan db:seed --class="Matovu\Workflow\Database\Seeders\ExampleWorkflowsSeeder"
+```
+
+## Your first workflow — leave approval, in 5 lines
+
+```php
+use Matovu\Workflow\Services\WorkflowEngine;
+
+$engine = app(WorkflowEngine::class);
+
+// Start it. The engine runs the steps, pauses for the manager,
+// and finishes when everyone has approved.
+$run = $engine->start('leave-approval', [
+    'employee_id' => 1,
+    'days' => 3,
+    'leave_balance' => 20,
+]);
+
+// A manager approves (for example from your controller):
+$engine->approve($run, 'notify_manager', $managerId, 'approved');
+
+// Check it:
+$run->fresh()->status; // 'completed'
+```
+
+That is the whole pattern. Everything else — the rules, the steps, the approvers — lives in the database. See [docs/examples.md](docs/examples.md) for the leave, expense and money-approval examples in full.
+
+## How a workflow is defined
+
+A **definition** is a blueprint (`workflow_definitions`): slug, name, version, config.
+A **step** (`workflow_definition_steps`) is one row per step:
+
+| Column | Meaning |
+|---|---|
+| `step_key` | The key the StepRegistry maps to an Action class |
+| `stage` / `sort_order` | When the step runs |
+| `parallel_group` | Steps sharing a group run in parallel |
+| `approval_strategy` | `all` / `any` / `majority` |
+| `approvers` | Who approves: `{"type":"role","role":"manager"}` or `{"type":"external","email":"…"}` |
+| `rule` | A condition on the subject, e.g. `{"field":"amount","operator":">","value":500}` |
+| `config` | Step settings (thresholds, messages) |
+| `is_active` | Turn a step off without deleting it |
+| `compensates` | The step that undoes this one if a later step fails |
+
+Runs snapshot the definition version they started with, so changing a definition never rewrites a workflow that is already running.
+
+## Documentation
+
+- [docs/configuration.md](docs/configuration.md) — config file, tables, queues
+- [docs/defining-workflows.md](docs/defining-workflows.md) — definitions and steps, in the database or in code
+- [docs/rules.md](docs/rules.md) — the rule engine: any field, any operator, AND/OR groups
+- [docs/approvals.md](docs/approvals.md) — internal and external approvals
+- [docs/parallel-steps.md](docs/parallel-steps.md) — parallel groups and approval strategies
+- [docs/actions-and-jobs.md](docs/actions-and-jobs.md) — the Action pattern and queued Jobs
+- [docs/events.md](docs/events.md) — every event the engine fires
+- [docs/examples.md](docs/examples.md) — leave, expense and money approval, end to end
+- [docs/testing.md](docs/testing.md) — running the tests, writing your own
+
+## Tests
+
+```bash
+vendor/bin/phpunit
+```
+
+Tests cover the sequential happy path, parallel `all` / `any`, rule skipping by amount and by qualification, external approval tokens, idempotent deduct, compensation in reverse, and retry.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
