@@ -4,6 +4,7 @@ All notable changes to `matovu001/laravel-workflow` will be documented here.
 
 ## Unreleased
 
+- Laravel 13 support: `illuminate/*` widened to `^12.0|^13.0`, so the same release works on Laravel 12 and 13. Dev toolchain widened to match — Orchestra Testbench `^10.0|^11.0`, Pest `^3.0|^4.0`, `pest-plugin-laravel` `^3.0|^4.0`, PHPUnit `^11.0|^12.0`. PHP stays `^8.2`; Laravel 13 itself requires PHP 8.3+, so Composer enforces 8.3 transitively when Laravel 13 is resolved. No package code needed changing for Laravel 13 (audited against the official 12→13 upgrade guide: no CSRF middleware, cache store, queue driver, dispatcher, `JobAttempted`/`QueueBusy` listener, `upsert`, global-scope, or model-boot code in the package). CI now runs the Pest suite on a matrix: PHP 8.2 + Laravel 12, and PHP 8.3/8.4 + Laravel 12 and 13.
 - Namespace changed from `Matovu\Workflow` to `Matrich\Workflow` (all classes, config, tests and docs). Package name stays `matovu001/laravel-workflow`.
 - GitHub Actions CI (`.github/workflows/tests.yml`): runs `composer install` and `vendor/bin/pest` on PHP 8.2 on every push to `main` and every pull request, so the Pest suite is proven on GitHub.
 - Pest test suite: all tests rewritten in Pest style (`it('...')` with `expect()`), plus new coverage for parallel `majority`, rule routing by every subject field, external tokens over HTTP (signed link, tampered signature, expired, unknown), retry, audit log order, every event, definition versioning, config defaults, and the queued Jobs. Run with `vendor/bin/pest` (or `composer test`).
