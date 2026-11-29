@@ -555,5 +555,3 @@ class WorkflowEngine
         return [get_class($subject), $subject->getKey(), $subject->attributesToArray()];
     }
 }
-PHP
-ls ~/workspace/laravel-workflow/src/Services/
