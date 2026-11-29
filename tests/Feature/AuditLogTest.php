@@ -59,7 +59,12 @@ it('logs failures and compensations', function () {
     $run = startLeave(['days' => 3, 'leave_balance' => 20]);
     engine()->approve($run->fresh(), 'notify_manager', 2, 'approved');
 
-    $logs = $run->fresh()->logs();
-    expect($logs->where('step_key', 'notify_employee')->where('status', 'failed')->exists())->toBeTrue();
-    expect($logs->where('step_key', 'deduct_leave_balance')->where('status', 'compensated')->exists())->toBeTrue();
+    // Fetch the logs ONCE as a collection: calling ->where() several
+    // times on the same query builder would ADD the conditions together
+    // (step_key = A AND step_key = B can never match), so the second
+    // assertion could never pass. A collection's where() returns a new
+    // filtered collection each time, so this is safe to reuse.
+    $logs = $run->fresh()->logs()->orderBy('id')->get();
+    expect($logs->where('step_key', 'notify_employee')->where('status', 'failed')->isNotEmpty())->toBeTrue();
+    expect($logs->where('step_key', 'deduct_leave_balance')->where('status', 'compensated')->isNotEmpty())->toBeTrue();
 });

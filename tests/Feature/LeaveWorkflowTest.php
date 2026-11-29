@@ -6,13 +6,16 @@ it('completes a 3-day leave after manager approval, without HR', function () {
     $run = startLeave(['days' => 3, 'leave_balance' => 20]);
 
     expect($run->status)->toBe(WorkflowRun::STATUS_WAITING_APPROVAL);
-    // HR step was skipped: days (3) is not > 5.
-    expect($run->logs()->where('step_key', 'notify_hr')->where('status', 'skipped')->exists())->toBeTrue();
 
     engine()->approve($run->fresh(), 'notify_manager', 2, 'approved');
 
     $run = $run->fresh();
     expect($run->status)->toBe(WorkflowRun::STATUS_COMPLETED);
+    // HR step was skipped: days (3) is not > 5. The skip is only
+    // logged once the run actually reaches the HR stage (after the
+    // manager approves) — stages run in order, and a later step's rule
+    // is evaluated when the run gets there, not at the start.
+    expect($run->logs()->where('step_key', 'notify_hr')->where('status', 'skipped')->exists())->toBeTrue();
     expect($run->subject_data['leave_balance'])->toBe(17); // 20 - 3
     expect($run->subject_data['balance_deducted'])->toBeTrue();
 });

@@ -427,7 +427,11 @@ class WorkflowEngine
      */
     public function compensate(WorkflowRun $run): WorkflowRun
     {
-        $completed = $run->logs()->where('status', 'completed')->orderByDesc('id')->get();
+        // reorder() first: the logs() relation already orders by id
+        // ASCENDING, and a second orderBy would only break ties — so
+        // without it, compensation would run in forward order, not
+        // reverse. (Caught by CI run #3: 'undid:a' came before 'undid:b'.)
+        $completed = $run->logs()->where('status', 'completed')->reorder()->orderByDesc('id')->get();
 
         foreach ($completed as $log) {
             // Only undo this particular completion if it has not

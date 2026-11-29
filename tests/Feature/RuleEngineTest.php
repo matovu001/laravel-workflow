@@ -85,17 +85,22 @@ it('runs only the steps whose rules match, when some match and some do not', fun
         'department' => 'hr', 'country' => 'UG', 'days' => 2,
     ]);
 
-    $logs = $run->fresh()->logs();
-    expect($logs->where('step_key', 'route_by_amount')->where('status', 'completed')->exists())->toBeTrue();
-    expect($logs->where('step_key', 'route_by_qualification')->where('status', 'skipped')->exists())->toBeTrue();
-    expect($logs->where('step_key', 'route_by_role')->where('status', 'completed')->exists())->toBeTrue();
-    expect($logs->where('step_key', 'route_by_department')->where('status', 'skipped')->exists())->toBeTrue();
-    expect($logs->where('step_key', 'route_by_country')->where('status', 'completed')->exists())->toBeTrue();
-    expect($logs->where('step_key', 'route_by_days')->where('status', 'skipped')->exists())->toBeTrue();
+    // Fetch the logs ONCE as a collection: calling ->where() several
+    // times on the same query builder would ADD the conditions together
+    // (step_key = A AND step_key = B can never match), so only the
+    // first assertion could ever pass. A collection's where() returns a
+    // new filtered collection each time, so this is safe to reuse.
+    $logs = $run->fresh()->logs()->orderBy('id')->get();
+    expect($logs->where('step_key', 'route_by_amount')->where('status', 'completed')->isNotEmpty())->toBeTrue();
+    expect($logs->where('step_key', 'route_by_qualification')->where('status', 'skipped')->isNotEmpty())->toBeTrue();
+    expect($logs->where('step_key', 'route_by_role')->where('status', 'completed')->isNotEmpty())->toBeTrue();
+    expect($logs->where('step_key', 'route_by_department')->where('status', 'skipped')->isNotEmpty())->toBeTrue();
+    expect($logs->where('step_key', 'route_by_country')->where('status', 'completed')->isNotEmpty())->toBeTrue();
+    expect($logs->where('step_key', 'route_by_days')->where('status', 'skipped')->isNotEmpty())->toBeTrue();
     // 'all' group: amount matches AND country matches, so it runs.
-    expect($logs->where('step_key', 'route_by_all')->where('status', 'completed')->exists())->toBeTrue();
+    expect($logs->where('step_key', 'route_by_all')->where('status', 'completed')->isNotEmpty())->toBeTrue();
     // 'any' group: amount is not > 1000, but the role is manager, so it runs.
-    expect($logs->where('step_key', 'route_by_any')->where('status', 'completed')->exists())->toBeTrue();
+    expect($logs->where('step_key', 'route_by_any')->where('status', 'completed')->isNotEmpty())->toBeTrue();
 });
 
 it('skips an AND group when only one condition matches', function () {
