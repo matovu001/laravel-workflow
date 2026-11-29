@@ -25,6 +25,12 @@
     "scripts": {
         "test": "vendor/bin/pest"
     },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "pestphp/pest-plugin-laravel": true
+        }
+    },
     "autoload": {
         "psr-4": {
             "Matrich\\Workflow\\": "src/"
