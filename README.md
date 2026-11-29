@@ -1,5 +1,7 @@
 # matovu001/laravel-workflow
 
+[![Tests](https://github.com/matovu001/laravel-workflow/actions/workflows/tests.yml/badge.svg)](https://github.com/matovu001/laravel-workflow/actions/workflows/tests.yml)
+
 A database-configurable workflow engine for Laravel 12.
 
 Build workflows with **sequential and parallel steps**, **internal and external approvals**, and **rule-based routing** — without editing the engine. Steps live in the database, every step is a small single-purpose **Action** class, and long-running work runs as queued **Jobs**.

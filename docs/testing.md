@@ -102,3 +102,14 @@ and add a step row with `makeWorkflow()`. See `RuleEngineTest` and
 > the `Log` call with its own `Mail` (see `docs/approvals.md`). The tests
 > prove the Jobs run, create the token and log the link; they do not (and
 > cannot) prove an email arrived.
+
+## Continuous integration (GitHub Actions)
+
+Every push to `main` and every pull request runs the full Pest suite on
+GitHub Actions — see `.github/workflows/tests.yml` and the badge at the
+top of the README. The workflow sets up PHP 8.2, runs `composer install`,
+then `vendor/bin/pest`. No secrets are needed: the package has no private
+dependencies. Check the run at
+[Actions](https://github.com/matovu001/laravel-workflow/actions) — a red
+run means a test failed, and the log shows exactly which `it('...')`
+case and why.
