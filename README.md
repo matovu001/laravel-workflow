@@ -115,6 +115,14 @@ Tests are written in [Pest](https://pestphp.com/), every test an `it('...')` cas
 
 Tests cover the sequential happy path (leave, expense, money), parallel `all` / `any` / `majority` including rejection in a parallel group, the rule engine (every operator, AND/OR groups, routing by amount, days, qualification, role, department and country), internal and external approvals (expired, reused and forged tokens, signed links with no login), idempotent deduct/release, compensation in reverse, retry, the audit log, every event, definition versioning, the step registry, and the queued Jobs.
 
+## AI guidelines (Laravel Boost)
+
+This project follows Laravel's official AI guidelines via
+[Laravel Boost](https://laravel.com/docs/13.x/ai). In an app using this
+package, install Boost with `composer require laravel/boost --dev` and
+`php artisan boost:install`. The package's own project rules for AI
+agents live in `.ai/guidelines/` in this repo.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
