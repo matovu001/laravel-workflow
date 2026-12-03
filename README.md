@@ -2,12 +2,12 @@
 
 [![Tests](https://github.com/matovu001/laravel-workflow/actions/workflows/tests.yml/badge.svg)](https://github.com/matovu001/laravel-workflow/actions/workflows/tests.yml)
 
-A database-configurable workflow engine for Laravel 12 and 13.
+A database-configurable workflow engine for Laravel 13.
 
 ## Requirements
 
-- PHP 8.2 or newer (PHP 8.3+ is required when running on Laravel 13)
-- Laravel 12 or 13 (`illuminate/* ^12.0|^13.0`)
+- PHP 8.3 or newer
+- Laravel 13 (`illuminate/* ^13.0`)
 
 Build workflows with **sequential and parallel steps**, **internal and external approvals**, and **rule-based routing** — without editing the engine. Steps live in the database, every step is a small single-purpose **Action** class, and long-running work runs as queued **Jobs**.
 

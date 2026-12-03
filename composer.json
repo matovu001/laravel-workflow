@@ -1,7 +1,13 @@
 {
     "name": "matovu001/laravel-workflow",
     "description": "A database-configurable workflow engine for Laravel: sequential and parallel steps, internal and external approvals, rule-based routing, and the Action pattern.",
-    "keywords": ["laravel", "workflow", "approvals", "state machine", "actions"],
+    "keywords": [
+        "laravel",
+        "workflow",
+        "approvals",
+        "state machine",
+        "actions"
+    ],
     "license": "MIT",
     "authors": [
         {
@@ -10,14 +16,14 @@
         }
     ],
     "require": {
-        "php": "^8.2",
-        "illuminate/contracts": "^12.0|^13.0",
-        "illuminate/database": "^12.0|^13.0",
-        "illuminate/queue": "^12.0|^13.0",
-        "illuminate/support": "^12.0|^13.0"
+        "php": "^8.3",
+        "illuminate/contracts": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/queue": "^13.0",
+        "illuminate/support": "^13.0"
     },
     "require-dev": {
-        "orchestra/testbench": "^10.0|^11.0",
+        "orchestra/testbench": "^11.0",
         "pestphp/pest": "^3.0|^4.0",
         "pestphp/pest-plugin-laravel": "^3.0|^4.0",
         "phpunit/phpunit": "^11.0|^12.0"
