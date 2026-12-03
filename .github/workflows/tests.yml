@@ -22,9 +22,8 @@ jobs:
         laravel: ["13.*"]
         include:
           # Orchestra Testbench major tracks the Laravel major.
-          # Laravel 13 only (Richard, 2026-12-03): CI verifies the current
-          # major; the package's composer.json still allows ^12 for users
-          # on Laravel 12, it is just not exercised here.
+          # Laravel 13 only (Richard, 2026-12-03): the package requires
+          # illuminate ^13.0, and CI verifies exactly that.
           - laravel: "13.*"
             testbench: "11.*"
 
@@ -53,7 +52,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          composer require "orchestra/testbench:${{ matrix.testbench }}" "illuminate/contracts:${{ matrix.laravel }}" "illuminate/database:${{ matrix.laravel }}" "illuminate/queue:${{ matrix.laravel }}" "illuminate/support:${{ matrix.laravel }}" --no-interaction --no-update
+          composer require "orchestra/testbench:${{ matrix.testbench }}" "illuminate/contracts:${{ matrix.laravel }}" "illuminate/database:${{ matrix.laravel }}" "illuminate/queue:${{ matrix.laravel }}" "illuminate/support:${{ matrix.laravel }}" --no-interaction --no-progress
           composer update --prefer-dist --no-interaction --no-progress
 
       - name: Run Pest tests
