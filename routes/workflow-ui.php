@@ -12,8 +12,20 @@ use Matrich\Workflow\Http\Controllers\WorkflowDefinitionUiController;
 | where the UI lives and who may reach it.
 */
 
+// Implicit route model binding ({definition}) is performed by the
+// SubstituteBindings middleware, which normally arrives via the host
+// app's 'web' group. Add it explicitly: if a host configures the UI
+// middleware without 'web', binding silently stops and the controller
+// receives an EMPTY WorkflowDefinition (update then fails its unique
+// check, toggle/duplicate/delete act on nothing). Listing it here is
+// harmless when 'web' is present — already-bound models are skipped.
+$uiMiddleware = array_merge(
+    (array) config('workflow.ui.middleware', ['web', 'auth']),
+    [\Illuminate\Routing\Middleware\SubstituteBindings::class],
+);
+
 Route::prefix(config('workflow.ui.path', 'workflow-ui'))
-    ->middleware(config('workflow.ui.middleware', ['web', 'auth']))
+    ->middleware($uiMiddleware)
     ->name('workflow.ui.')
     ->group(function () {
         Route::get('/', [WorkflowDefinitionUiController::class, 'index'])->name('index');

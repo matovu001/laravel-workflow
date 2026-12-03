@@ -4,6 +4,8 @@ All notable changes to `matovu001/laravel-workflow` will be documented here.
 
 ## Unreleased
 
+- Fix Workflow Builder UI in apps/tests whose UI middleware omits the `web` group: the UI routes now add `SubstituteBindings` explicitly, so `{definition}` route model binding always resolves (without it, update failed with "The version has already been taken", duplicate inserted a null slug, and toggle/delete silently acted on an empty model — CI runs #10/#11, 6 WorkflowUiTest failures). The layout also no longer assumes the `$errors` view variable exists.
+
 - Optional React Flow builder for React + Inertia apps: `workflow:install-react-builder` command auto-detects React from the host app's `package.json` (`Support\ReactAppDetector`), asks for confirmation, then copies the builder stubs (controller, `builder.tsx`, routes) into the app and wires the routes. Non-React apps are untouched.
 - Optional Livewire builder: `workflow:install-livewire-builder` command auto-detects `livewire/livewire` from the host app's `composer.json` (`Support\LivewireAppDetector`), asks for confirmation, then copies a stage-board builder (Livewire component + Blade view using SortableJS for drag-and-drop, arrow buttons as fallback) and routes into the app. Non-Livewire apps are untouched.
 
