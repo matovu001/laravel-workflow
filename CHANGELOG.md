@@ -6,6 +6,7 @@ All notable changes to `matovu001/laravel-workflow` will be documented here.
 
 - **Laravel 13 only** (Richard, 2026-12-03): dropped Laravel 12 — `illuminate/*` now `^13.0`, Orchestra Testbench `^11.0`, PHP `^8.3` (Laravel 13's own minimum). CI already runs Laravel 13 only. Apps on Laravel 12 should stay on the v0.1.x tags.
 
+- PHP 8.4 everywhere (Richard, 2026-12-03): composer.json now requires php ^8.4 (was ^8.3) and CI runs PHP 8.4, matching the local development setup. Laravel stays 13-only.
 - Fix Workflow Builder UI delete: the controller now deletes a definition's steps explicitly instead of relying on the foreign-key cascade (SQLite connections without the foreign-keys pragma never cascaded, leaving orphan steps). Also fixed PHP 8.4 implicit-nullable deprecations in two test helpers. Verified locally: full suite green (141 passed).
 - Fix Workflow Builder UI in apps/tests whose UI middleware omits the `web` group: the UI routes now add `SubstituteBindings` explicitly, so `{definition}` route model binding always resolves (without it, update failed with "The version has already been taken", duplicate inserted a null slug, and toggle/delete silently acted on an empty model — CI runs #10/#11, 6 WorkflowUiTest failures). The layout also no longer assumes the `$errors` view variable exists.
 
