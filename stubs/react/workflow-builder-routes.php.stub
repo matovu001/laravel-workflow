@@ -1,0 +1,12 @@
+<?php
+
+// Optional React Flow workflow builder — installed by `php artisan workflow:install-react-builder`.
+// Loaded from routes/web.php (the install command adds the require line).
+
+use App\Http\Controllers\WorkflowBuilderController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('auth')->group(function () {
+    Route::get('/workflow-builder', [WorkflowBuilderController::class, 'index'])->name('workflow-builder.index');
+    Route::post('/workflow-builder', [WorkflowBuilderController::class, 'store'])->name('workflow-builder.store');
+});

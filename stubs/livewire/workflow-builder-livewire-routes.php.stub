@@ -1,0 +1,12 @@
+<?php
+
+// Optional Livewire workflow builder — installed by `php artisan workflow:install-livewire-builder`.
+// Loaded from routes/web.php (the install command adds the require line).
+// Livewire supports routing straight to a full-page component class.
+
+use App\Livewire\WorkflowBuilder;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/workflow-builder-livewire', WorkflowBuilder::class)
+    ->middleware('auth')
+    ->name('workflow-builder-livewire.index');

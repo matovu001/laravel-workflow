@@ -1,0 +1,125 @@
+{{-- Livewire workflow builder: stage board. Tailwind only. Installed by workflow:install-livewire-builder --}}
+<div class="mx-auto w-full max-w-6xl px-4 py-8">
+    <h1 class="mb-1 text-2xl font-semibold tracking-tight">Workflow Builder</h1>
+    <p class="mb-6 text-sm text-zinc-500">
+        Each column is a <strong>stage</strong>. Cards in the same column run in parallel; the order inside a
+        column is the sort order. Drag cards between columns, or use the arrow buttons on each card.
+    </p>
+
+    @if (session('success'))
+        <p class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{{ session('success') }}</p>
+    @endif
+
+    <div class="mb-4 grid gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-3">
+        <label class="block text-sm font-medium text-zinc-700">Slug
+            <input wire:model="slug" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
+            @error('slug') <span class="text-xs text-red-600">{{ $message }}</span> @enderror
+        </label>
+        <label class="block text-sm font-medium text-zinc-700">Name
+            <input wire:model="name" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
+        </label>
+        <label class="block text-sm font-medium text-zinc-700">Version
+            <input type="number" min="1" wire:model="version" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900">
+        </label>
+    </div>
+
+    <div class="mb-4 flex items-end gap-3">
+        <label class="block text-sm font-medium text-zinc-700">Add a step
+            <select wire:model="newStepKey" class="mt-1 rounded-lg border border-zinc-300 px-3 py-2 font-mono text-sm">
+                @foreach ($stepKeys as $key)
+                    <option value="{{ $key }}">{{ $key }}</option>
+                @endforeach
+            </select>
+        </label>
+        <button wire:click="addStep" class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700">+ Add step</button>
+        @error('steps') <span class="text-sm text-red-600">{{ $message }}</span> @enderror
+    </div>
+
+    <div class="flex gap-4 overflow-x-auto pb-2" id="stage-board">
+        @forelse ($stages as $stage => $stageSteps)
+            <div class="w-64 shrink-0 rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                <h2 class="mb-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">Stage {{ $stage }}</h2>
+                <div class="stage-column space-y-2" data-stage="{{ $stage }}">
+                    @foreach ($stageSteps as $step)
+                        <div wire:key="{{ $step['uid'] }}" data-uid="{{ $step['uid'] }}"
+                             wire:click="$set('selectedUid', '{{ $step['uid'] }}')"
+                             class="cursor-pointer rounded-lg border bg-white p-3 shadow-sm {{ $selectedUid === $step['uid'] ? 'border-zinc-900' : 'border-zinc-200' }}">
+                            <p class="font-mono text-sm">{{ $step['step_key'] }}</p>
+                            <p class="mt-1 text-xs text-zinc-500">
+                                {{ $step['approver_type'] === 'none' ? 'automatic' : $step['approver_type'].': '.$step['approver_value'] }}
+                                @if ($step['rule_field']) · if {{ $step['rule_field'] }} {{ $step['rule_operator'] }} {{ $step['rule_value'] }} @endif
+                            </p>
+                            <div class="mt-2 flex gap-1 text-xs">
+                                <button wire:click.stop="moveStage('{{ $step['uid'] }}', -1)" class="rounded border border-zinc-300 px-2 py-0.5 hover:bg-zinc-100" title="Previous stage">&larr;</button>
+                                <button wire:click.stop="moveStage('{{ $step['uid'] }}', 1)" class="rounded border border-zinc-300 px-2 py-0.5 hover:bg-zinc-100" title="Next stage">&rarr;</button>
+                                <button wire:click.stop="moveOrder('{{ $step['uid'] }}', -1)" class="rounded border border-zinc-300 px-2 py-0.5 hover:bg-zinc-100" title="Move up">&uarr;</button>
+                                <button wire:click.stop="moveOrder('{{ $step['uid'] }}', 1)" class="rounded border border-zinc-300 px-2 py-0.5 hover:bg-zinc-100" title="Move down">&darr;</button>
+                                <button wire:click.stop="removeStep('{{ $step['uid'] }}')" class="ml-auto rounded border border-red-300 px-2 py-0.5 text-red-600 hover:bg-red-50" title="Remove">✕</button>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @empty
+            <p class="text-sm text-zinc-500">No steps yet — add one above. It lands in stage 1.</p>
+        @endforelse
+    </div>
+
+    @php $selectedIndex = collect($steps)->search(fn ($s) => $s['uid'] === $selectedUid); @endphp
+    @if ($selectedIndex !== false)
+        <div class="mt-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+            <h2 class="mb-3 text-sm font-semibold">Step settings — <span class="font-mono">{{ $steps[$selectedIndex]['step_key'] }}</span></h2>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <label class="block text-sm font-medium text-zinc-700">Approver type
+                    <select wire:model="steps.{{ $selectedIndex }}.approver_type" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+                        <option value="none">none (automatic)</option>
+                        <option value="role">role</option>
+                        <option value="user">user</option>
+                        <option value="external">external</option>
+                    </select>
+                </label>
+                <label class="block text-sm font-medium text-zinc-700">Approver value
+                    <input wire:model="steps.{{ $selectedIndex }}.approver_value" placeholder="manager / 2 / a@b.com" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+                </label>
+                <label class="block text-sm font-medium text-zinc-700">Parallel group
+                    <input wire:model="steps.{{ $selectedIndex }}.parallel_group" placeholder="optional" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+                </label>
+                <label class="block text-sm font-medium text-zinc-700">Rule field
+                    <input wire:model="steps.{{ $selectedIndex }}.rule_field" placeholder="amount (optional)" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+                </label>
+                <label class="block text-sm font-medium text-zinc-700">Operator
+                    <select wire:model="steps.{{ $selectedIndex }}.rule_operator" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+                        <option value="">(no rule)</option>
+                        @foreach (['=', '!=', '>', '>=', '<', '<=', 'in', 'not_in', 'contains'] as $op)
+                            <option value="{{ $op }}">{{ $op }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="block text-sm font-medium text-zinc-700">Rule value
+                    <input wire:model="steps.{{ $selectedIndex }}.rule_value" placeholder="500" class="mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm">
+                </label>
+            </div>
+        </div>
+    @endif
+
+    <button wire:click="save" class="mt-6 rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white hover:bg-zinc-700">Save workflow</button>
+
+    {{-- Drag and drop: SortableJS enhances the board; the arrow buttons work without it.
+         After any drag it hands the new [stage => [uids]] map to the component's reorderSteps(). --}}
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+    <script>
+        document.querySelectorAll('.stage-column').forEach(function (el) {
+            new Sortable(el, {
+                group: 'stages',
+                animation: 150,
+                onEnd: function () {
+                    var map = {};
+                    document.querySelectorAll('.stage-column').forEach(function (col) {
+                        map[col.dataset.stage] = Array.from(col.querySelectorAll('[data-uid]')).map(function (c) { return c.dataset.uid; });
+                    });
+                    @this.call('reorderSteps', map);
+                }
+            });
+        });
+    </script>
+</div>

@@ -2,9 +2,13 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [dev]
   pull_request:
     branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pest:
@@ -14,12 +18,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.3"]
-        laravel: ["12.*", "13.*"]
+        php: ["8.4"]
+        laravel: ["13.*"]
         include:
           # Orchestra Testbench major tracks the Laravel major.
-          - laravel: "12.*"
-            testbench: "10.*"
+          # Laravel 13 only (Richard, 2026-12-03): the package requires
+          # illuminate ^13.0, and CI verifies exactly that.
           - laravel: "13.*"
             testbench: "11.*"
 
@@ -48,7 +52,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          composer require "orchestra/testbench:${{ matrix.testbench }}" "illuminate/contracts:${{ matrix.laravel }}" "illuminate/database:${{ matrix.laravel }}" "illuminate/queue:${{ matrix.laravel }}" "illuminate/support:${{ matrix.laravel }}" --no-interaction --no-update
+          composer require "orchestra/testbench:${{ matrix.testbench }}" "illuminate/contracts:${{ matrix.laravel }}" "illuminate/database:${{ matrix.laravel }}" "illuminate/queue:${{ matrix.laravel }}" "illuminate/support:${{ matrix.laravel }}" --no-interaction --no-progress
           composer update --prefer-dist --no-interaction --no-progress
 
       - name: Run Pest tests

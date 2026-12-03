@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Livewire;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Livewire\Component;
+use Matrich\Workflow\Models\WorkflowDefinition;
+use Matrich\Workflow\Services\StepRegistry;
+
+/**
+ * Livewire workflow builder — a STAGE BOARD, the natural shape for this
+ * engine: each column is a stage, cards in the same column run in
+ * parallel, card order inside a column is sort_order.
+ *
+ * Drag cards between columns with SortableJS (loaded in the view), or
+ * use the ← → ↑ ↓ buttons on each card — both end up calling the same
+ * methods here. All state lives in this component (Livewire server
+ * state); Alpine/Sortable only help with the dragging itself.
+ *
+ * Installed by: php artisan workflow:install-livewire-builder
+ * Uses your app's Livewire layout (config 'livewire.layout').
+ */
+class WorkflowBuilder extends Component
+{
+    public string $slug = 'new-workflow';
+
+    public string $name = 'New Workflow';
+
+    public int $version = 1;
+
+    /** @var array<int, array<string, mixed>> flat list; each step carries its stage + sort_order */
+    public array $steps = [];
+
+    /** @var string[] registered step keys from config/workflow.php */
+    public array $stepKeys = [];
+
+    public string $newStepKey = '';
+
+    public ?string $selectedUid = null;
+
+    public function mount(StepRegistry $registry): void
+    {
+        $this->stepKeys = array_keys($registry->all());
+        $this->newStepKey = $this->stepKeys[0] ?? '';
+
+        $definition = WorkflowDefinition::with('steps')->orderBy('slug')->first();
+
+        if ($definition) {
+            $this->slug = $definition->slug.'-copy';
+            $this->name = $definition->name.' (copy)';
+
+            foreach ($definition->steps as $step) {
+                $this->steps[] = [
+                    'uid' => uniqid('s'),
+                    'step_key' => $step->step_key,
+                    'stage' => $step->stage,
+                    'sort_order' => $step->sort_order,
+                    'approver_type' => $step->approvers['type'] ?? 'none',
+                    'approver_value' => (string) ($step->approvers['role'] ?? $step->approvers['email'] ?? $step->approvers['id'] ?? ''),
+                    'rule_field' => (string) ($step->rule['field'] ?? ''),
+                    'rule_operator' => (string) ($step->rule['operator'] ?? ''),
+                    'rule_value' => (string) ($step->rule['value'] ?? ''),
+                    'parallel_group' => (string) ($step->parallel_group ?? ''),
+                    'approval_strategy' => $step->approval_strategy ?? 'all',
+                ];
+            }
+
+            $this->normalise();
+        }
+    }
+
+    public function addStep(): void
+    {
+        if ($this->newStepKey === '') {
+            return;
+        }
+
+        $this->steps[] = [
+            'uid' => uniqid('s'),
+            'step_key' => $this->newStepKey,
+            'stage' => $this->steps === [] ? 1 : (max(array_column($this->steps, 'stage')) + 1),
+            'sort_order' => 1,
+            'approver_type' => 'none', 'approver_value' => '',
+            'rule_field' => '', 'rule_operator' => '', 'rule_value' => '',
+            'parallel_group' => '', 'approval_strategy' => 'all',
+        ];
+
+        $this->normalise();
+    }
+
+    public function removeStep(string $uid): void
+    {
+        $this->steps = array_values(array_filter($this->steps, fn ($s) => $s['uid'] !== $uid));
+        $this->normalise();
+    }
+
+    /** Move a card to the previous/next stage (column). */
+    public function moveStage(string $uid, int $delta): void
+    {
+        foreach ($this->steps as &$step) {
+            if ($step['uid'] === $uid) {
+                $step['stage'] = max(1, (int) $step['stage'] + $delta);
+            }
+        }
+        unset($step);
+
+        $this->normalise();
+    }
+
+    /** Move a card up/down inside its stage (changes sort_order). */
+    public function moveOrder(string $uid, int $delta): void
+    {
+        $this->normalise();
+
+        $stage = collect($this->steps)->firstWhere('uid', $uid)['stage'] ?? null;
+        $indexes = collect($this->steps)->filter(fn ($s) => $s['stage'] === $stage)->keys()->values();
+
+        foreach ($indexes as $position => $index) {
+            if ($this->steps[$index]['uid'] === $uid) {
+                $swapWith = $indexes[$position + $delta] ?? null;
+
+                if ($swapWith !== null) {
+                    [$this->steps[$index]['sort_order'], $this->steps[$swapWith]['sort_order']] =
+                        [$this->steps[$swapWith]['sort_order'], $this->steps[$index]['sort_order']];
+                }
+            }
+        }
+
+        $this->normalise();
+    }
+
+    /**
+     * Called from JavaScript after a drag (SortableJS): $map is
+     * [stage => [uid, uid, ...]] in the order the cards now appear.
+     */
+    public function reorderSteps(array $map): void
+    {
+        foreach ($map as $stage => $uids) {
+            foreach (array_values($uids) as $i => $uid) {
+                foreach ($this->steps as &$step) {
+                    if ($step['uid'] === $uid) {
+                        $step['stage'] = (int) $stage;
+                        $step['sort_order'] = $i + 1;
+                    }
+                }
+                unset($step);
+            }
+        }
+
+        $this->normalise();
+    }
+
+    public function save(): void
+    {
+        $data = $this->validate([
+            'slug' => ['required', 'string', 'regex:/^[a-z0-9\-]+$/'],
+            'name' => ['required', 'string', 'max:255'],
+            'version' => [
+                'required', 'integer', 'min:1',
+                Rule::unique('workflow_definitions', 'version')->where('slug', $this->slug),
+            ],
+            'steps' => ['required', 'array', 'min:1'],
+            'steps.*.step_key' => ['required', Rule::in($this->stepKeys)],
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $definition = WorkflowDefinition::create([
+                'slug' => $data['slug'], 'name' => $data['name'],
+                'version' => $data['version'], 'is_active' => true,
+            ]);
+
+            foreach ($this->steps as $step) {
+                $definition->steps()->create([
+                    'step_key' => $step['step_key'],
+                    'stage' => (int) $step['stage'],
+                    'sort_order' => (int) $step['sort_order'],
+                    'parallel_group' => $step['parallel_group'] !== '' ? $step['parallel_group'] : null,
+                    'approval_strategy' => $step['approval_strategy'] ?? 'all',
+                    'approvers' => $this->buildApprovers($step),
+                    'rule' => $this->buildRule($step),
+                    'is_active' => true,
+                ]);
+            }
+        });
+
+        session()->flash('success', "Workflow '{$data['slug']}' saved from the Livewire builder.");
+        $this->redirectRoute('workflow-builder-livewire.index');
+    }
+
+    private function buildApprovers(array $step): ?array
+    {
+        $type = $step['approver_type'] ?? 'none';
+        $value = trim((string) ($step['approver_value'] ?? ''));
+
+        return match (true) {
+            $type === 'role' && $value !== '' => ['type' => 'role', 'role' => $value],
+            $type === 'external' && $value !== '' => ['type' => 'external', 'email' => $value],
+            $type === 'user' && $value !== '' => ['type' => 'user', 'id' => is_numeric($value) ? (int) $value : $value],
+            default => null,
+        };
+    }
+
+    private function buildRule(array $step): ?array
+    {
+        if (empty($step['rule_field']) || empty($step['rule_operator'])) {
+            return null;
+        }
+
+        $value = $step['rule_value'];
+
+        return [
+            'field' => $step['rule_field'],
+            'operator' => $step['rule_operator'],
+            'value' => is_numeric($value) ? $value + 0 : $value,
+        ];
+    }
+
+    /** Keep steps sorted by stage/sort_order and sort_order sequential inside each stage. */
+    private function normalise(): void
+    {
+        usort($this->steps, fn ($a, $b) => [$a['stage'], $a['sort_order']] <=> [$b['stage'], $b['sort_order']]);
+
+        $counters = [];
+        foreach ($this->steps as &$step) {
+            $counters[$step['stage']] = ($counters[$step['stage']] ?? 0) + 1;
+            $step['sort_order'] = $counters[$step['stage']];
+        }
+        unset($step);
+    }
+
+    public function render()
+    {
+        $stages = collect($this->steps)->groupBy('stage')->sortKeys();
+
+        return view('livewire.workflow-builder', ['stages' => $stages]);
+    }
+}

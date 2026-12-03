@@ -3,6 +3,8 @@
 namespace Matrich\Workflow;
 
 use Illuminate\Support\ServiceProvider;
+use Matrich\Workflow\Console\InstallLivewireBuilderCommand;
+use Matrich\Workflow\Console\InstallReactBuilderCommand;
 use Matrich\Workflow\Services\StepRegistry;
 use Matrich\Workflow\Services\WorkflowEngine;
 
@@ -48,8 +50,26 @@ class WorkflowServiceProvider extends ServiceProvider
 
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
+        // Workflow Builder UI (Blade + Tailwind): views are loadable as
+        // workflow::... and publishable for customisation.
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'workflow');
+
+        $this->publishes([
+            __DIR__.'/../resources/views' => resource_path('views/vendor/workflow'),
+        ], 'workflow-views');
+
         if ((bool) config('workflow.load_routes', false)) {
             $this->loadRoutesFrom(__DIR__.'/../routes/workflow.php');
+        }
+
+        if ((bool) config('workflow.ui.enabled', false)) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/workflow-ui.php');
+        }
+
+        // Optional React Flow builder installer (auto-detects React apps
+        // and asks before copying anything — see the command class).
+        if ($this->app->runningInConsole()) {
+            $this->commands([InstallReactBuilderCommand::class, InstallLivewireBuilderCommand::class]);
         }
     }
 }
