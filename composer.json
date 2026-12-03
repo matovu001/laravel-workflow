@@ -33,7 +33,8 @@
     },
     "autoload": {
         "psr-4": {
-            "Matrich\\Workflow\\": "src/"
+            "Matrich\\Workflow\\": "src/",
+            "Matrich\\Workflow\\Database\\Seeders\\": "database/seeders/"
         }
     },
     "autoload-dev": {

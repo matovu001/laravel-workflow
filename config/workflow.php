@@ -61,6 +61,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Workflow Builder UI
+    |--------------------------------------------------------------------------
+    | A small Blade + Tailwind admin UI for creating and editing workflow
+    | definitions and their steps — no seeder or Tinker needed.
+    | Disabled by default. When enabled, its routes are loaded at
+    | /{path} behind the middleware you list here — keep 'auth' (and add
+    | your own admin/role middleware) in a real app: anyone who can reach
+    | this UI can change how every workflow routes.
+    | Views are publishable: php artisan vendor:publish --tag=workflow-views
+    */
+    'ui' => [
+        'enabled' => env('WORKFLOW_UI_ENABLED', false),
+        'path' => env('WORKFLOW_UI_PATH', 'workflow-ui'),
+        'middleware' => ['web', 'auth'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Step registry
     |--------------------------------------------------------------------------
     | Map a step key (the string stored in the database) to the Action

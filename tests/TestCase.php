@@ -23,6 +23,12 @@ abstract class TestCase extends BaseTestCase
         // URL to the 'workflow.external-approval.show' route). In a real
         // app these routes are off by default — see config/workflow.php.
         $app['config']->set('workflow.load_routes', true);
+
+        // Enable the Workflow Builder UI in tests, without auth/session
+        // middleware (Testbench has no user setup). A real app keeps the
+        // default ['web', 'auth'] from config/workflow.php.
+        $app['config']->set('workflow.ui.enabled', true);
+        $app['config']->set('workflow.ui.middleware', []);
     }
 
     protected function defineDatabaseMigrations(): void

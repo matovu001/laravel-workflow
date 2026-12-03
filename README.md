@@ -30,14 +30,31 @@ Build workflows with **sequential and parallel steps**, **internal and external 
 | External approvals | A signed, expiring email link — no login needed |
 | Rule-based routing | A step only runs when its rule matches — amount, days, qualification, role, department, country, anything on the subject |
 | Database-configurable | Steps, order, thresholds and on/off switches are rows in `workflow_definitions` / `workflow_definition_steps` |
+| Builder UI in the package | Blade + Tailwind admin at `/workflow-ui` (opt-in via `workflow.ui.enabled`): create/edit/version workflows in the browser — see [docs/workflow-ui.md](docs/workflow-ui.md) |
 | Action pattern | One Action class per step. Adding a step = adding one class + one row |
 | Jobs | Notifications, external emails and heavy steps run as queued Jobs with retries |
 | Safe | Idempotent side effects, row locks, compensation in reverse, audit log after every step, events for everything |
 
 ## Install — 5 minutes
 
+> **Note:** this package is not on Packagist yet (verified 2026-12-03).
+> Until it is submitted there, add it as a VCS repository first — a plain
+> `composer require` fails with "Could not find a matching version".
+
 ```bash
+composer config repositories.laravel-workflow vcs https://github.com/matovu001/laravel-workflow
 composer require matovu001/laravel-workflow
+```
+
+> **Seeder bug in v0.1.1 (fixed locally, pending next tag):** the
+> `ExampleWorkflowsSeeder` class was not autoloadable in v0.1.1 — its file
+> lives in `database/seeders/` but `composer.json` only autoloaded `src/`.
+> The fix adds a PSR-4 mapping for `database/seeders/` to `composer.json`
+> (plus a regression test, `tests/Feature/SeederTest.php`). On v0.1.1,
+> seed by calling `\Matrich\Workflow\Support\ExampleWorkflows::leaveApproval()`
+> (and `expenseApproval()` / `moneyApproval()`) from Tinker instead.
+
+```bash
 php artisan vendor:publish --tag=workflow-config
 php artisan migrate
 php artisan queue:table
@@ -104,6 +121,7 @@ Runs snapshot the definition version they started with, so changing a definition
 - [docs/events.md](docs/events.md) — every event the engine fires
 - [docs/examples.md](docs/examples.md) — leave, expense and money approval, end to end
 - [docs/testing.md](docs/testing.md) — running the tests, writing your own
+- [docs/workflow-ui.md](docs/workflow-ui.md) — the Workflow Builder UI: create/edit/activate/version workflows in the browser
 
 ## Tests
 

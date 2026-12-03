@@ -48,8 +48,20 @@ class WorkflowServiceProvider extends ServiceProvider
 
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
+        // Workflow Builder UI (Blade + Tailwind): views are loadable as
+        // workflow::... and publishable for customisation.
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'workflow');
+
+        $this->publishes([
+            __DIR__.'/../resources/views' => resource_path('views/vendor/workflow'),
+        ], 'workflow-views');
+
         if ((bool) config('workflow.load_routes', false)) {
             $this->loadRoutesFrom(__DIR__.'/../routes/workflow.php');
+        }
+
+        if ((bool) config('workflow.ui.enabled', false)) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/workflow-ui.php');
         }
     }
 }
