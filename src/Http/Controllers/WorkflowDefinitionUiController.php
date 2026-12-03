@@ -85,7 +85,12 @@ class WorkflowDefinitionUiController extends Controller
 
     public function destroy(WorkflowDefinition $definition): RedirectResponse
     {
-        $definition->delete(); // steps are deleted by the foreign-key cascade
+        // Delete the steps explicitly, then the definition. The schema also
+        // has a foreign-key cascade, but that only fires when the database
+        // enforces foreign keys (SQLite needs the pragma switched on, and
+        // not every connection does) — doing it here works everywhere.
+        $definition->steps()->delete();
+        $definition->delete();
 
         return redirect()->route('workflow.ui.index')
             ->with('success', "Workflow '{$definition->slug}' v{$definition->version} deleted.");

@@ -2,7 +2,7 @@
 
 use Matrich\Workflow\Support\LivewireAppDetector;
 
-function makeComposerApp(array $composer = null): string
+function makeComposerApp(?array $composer = null): string
 {
     $dir = sys_get_temp_dir().'/wf-lw-detect-'.uniqid();
     mkdir($dir, 0755, true);

@@ -2,7 +2,7 @@
 
 use Matrich\Workflow\Support\ReactAppDetector;
 
-function makeAppDir(array $packageJson = null, bool $jsDir = true): string
+function makeAppDir(?array $packageJson = null, bool $jsDir = true): string
 {
     $dir = sys_get_temp_dir().'/wf-detect-'.uniqid();
     mkdir($dir, 0755, true);
