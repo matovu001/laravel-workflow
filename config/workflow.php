@@ -79,6 +79,36 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Optional React Flow builder (React + Inertia apps only)
+    |--------------------------------------------------------------------------
+    | A drag-and-drop builder written in React Flow. It is NOT part of the
+    | package runtime: `php artisan workflow:install-react-builder`
+    | auto-detects a React + Inertia app from package.json, asks for
+    | confirmation, and only then copies the page, controller and routes
+    | into the host app. Non-React apps are never prompted and nothing is
+    | installed. 'target_path' defaults to the app's base path; it exists
+    | mainly so tests (and monorepos) can point the installer elsewhere.
+    */
+    'react_ui' => [
+        'target_path' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Optional Livewire builder (Livewire apps only)
+    |--------------------------------------------------------------------------
+    | The Livewire counterpart: `php artisan workflow:install-livewire-builder`
+    | auto-detects livewire/livewire in the host app's composer.json, asks
+    | for confirmation, then copies a stage-board builder (Livewire
+    | component + Blade view + routes) into the host app. Non-Livewire
+    | apps are never prompted and nothing is installed.
+    */
+    'livewire_ui' => [
+        'target_path' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Step registry
     |--------------------------------------------------------------------------
     | Map a step key (the string stored in the database) to the Action

@@ -31,6 +31,8 @@ Build workflows with **sequential and parallel steps**, **internal and external 
 | Rule-based routing | A step only runs when its rule matches — amount, days, qualification, role, department, country, anything on the subject |
 | Database-configurable | Steps, order, thresholds and on/off switches are rows in `workflow_definitions` / `workflow_definition_steps` |
 | Builder UI in the package | Blade + Tailwind admin at `/workflow-ui` (opt-in via `workflow.ui.enabled`): create/edit/version workflows in the browser — see [docs/workflow-ui.md](docs/workflow-ui.md) |
+| Optional React Flow builder | For React + Inertia apps only: `php artisan workflow:install-react-builder` auto-detects React from `package.json`, asks, then installs a drag-and-drop builder into the app. Non-React apps get nothing |
+| Optional Livewire builder | For Livewire apps only: `php artisan workflow:install-livewire-builder` auto-detects `livewire/livewire` from `composer.json`, asks, then installs a drag-and-drop stage-board builder (Livewire component + SortableJS). Non-Livewire apps get nothing |
 | Action pattern | One Action class per step. Adding a step = adding one class + one row |
 | Jobs | Notifications, external emails and heavy steps run as queued Jobs with retries |
 | Safe | Idempotent side effects, row locks, compensation in reverse, audit log after every step, events for everything |

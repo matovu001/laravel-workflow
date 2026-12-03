@@ -1,0 +1,233 @@
+import { Head, router } from '@inertiajs/react';
+import {
+  ReactFlow, ReactFlowProvider, Background, Controls,
+  addEdge, useNodesState, useEdgesState,
+  type Node, type Edge, type Connection,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { useCallback, useMemo, useState } from 'react';
+
+/*
+ * React Flow workflow builder — Tailwind only, no inline styles
+ * (the h-[520px] height is a Tailwind arbitrary value, not a style prop).
+ *
+ * THE MAPPING (the whole idea):
+ *  - a NODE  = one workflow step (step_key + its settings, in node.data)
+ *  - an EDGE  = "runs before" — stages are COMPUTED from the edges on save:
+ *               a node with no incoming edge is stage 1; every other node's
+ *               stage = 1 + the highest stage among its predecessors.
+ *  - nodes at the SAME stage, side by side = parallel steps.
+ *
+ * This page's client state (nodes/edges while dragging) is exactly the
+ * kind of client-only state Inertia doesn't manage — React Flow's own
+ * useNodesState/useEdgesState manage it. No Zustand needed even here.
+ */
+
+type StepData = {
+  label: string;
+  step_key: string;
+  approver_type: 'none' | 'role' | 'user' | 'external';
+  approver_value: string;
+  rule_field: string; rule_operator: string; rule_value: string;
+  parallel_group: string; approval_strategy: string;
+  [key: string]: unknown;
+};
+
+type Definition = {
+  slug: string; name: string; version: number;
+  steps: { step_key: string; stage: number; sort_order: number; parallel_group: string | null;
+           approval_strategy: string; approvers: Record<string, unknown> | null;
+           rule: Record<string, unknown> | null; compensates: string | null }[];
+};
+
+const input = 'mt-1 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900';
+const label = 'block text-sm font-medium text-zinc-700';
+
+/** Turn a saved definition into a graph: y = stage, x = position in stage; edges join consecutive stages. */
+function toGraph(def: Definition): { nodes: Node<StepData>[]; edges: Edge[] } {
+  const byStage = new Map<number, Definition['steps']>();
+  def.steps.forEach(s => byStage.set(s.stage, [...(byStage.get(s.stage) ?? []), s]));
+  const stages = [...byStage.keys()].sort((a, b) => a - b);
+
+  const nodes: Node<StepData>[] = [];
+  const ids = new Map<object, string>();
+  stages.forEach(stage => {
+    (byStage.get(stage) ?? []).forEach((s, i, arr) => {
+      const id = `n${nodes.length + 1}`;
+      ids.set(s, id);
+      nodes.push({
+        id, position: { x: 260 + (i - (arr.length - 1) / 2) * 280, y: (stage - 1) * 150 + 20 },
+        data: {
+          label: s.step_key, step_key: s.step_key,
+          approver_type: (s.approvers?.type as StepData['approver_type']) ?? 'none',
+          approver_value: String(s.approvers?.role ?? s.approvers?.email ?? s.approvers?.id ?? ''),
+          rule_field: String(s.rule?.field ?? ''), rule_operator: String(s.rule?.operator ?? ''),
+          rule_value: String(s.rule?.value ?? ''),
+          parallel_group: s.parallel_group ?? '', approval_strategy: s.approval_strategy ?? 'all',
+        },
+      });
+    });
+  });
+
+  const edges: Edge[] = [];
+  for (let k = 0; k < stages.length - 1; k++) {
+    for (const a of byStage.get(stages[k]) ?? []) {
+      for (const b of byStage.get(stages[k + 1]) ?? []) {
+        edges.push({ id: `e-${ids.get(a)}-${ids.get(b)}`, source: ids.get(a)!, target: ids.get(b)! });
+      }
+    }
+  }
+  return { nodes, edges };
+}
+
+/** Compute each node's stage from the edges: longest path from a start node, +1. */
+function computeStages(nodes: Node<StepData>[], edges: Edge[]): Map<string, number> {
+  const stage = new Map(nodes.map(n => [n.id, 1]));
+  // Repeat until stable (graphs here are tiny; this is a simple topological relaxation).
+  for (let pass = 0; pass < nodes.length; pass++) {
+    for (const e of edges) {
+      const next = (stage.get(e.source) ?? 1) + 1;
+      if (next > (stage.get(e.target) ?? 1)) stage.set(e.target, next);
+    }
+  }
+  return stage;
+}
+
+function Builder({ stepKeys, definitions }: { stepKeys: string[]; definitions: Definition[] }) {
+  const initial = useMemo(() => toGraph(definitions[0] ?? { slug: '', name: '', version: 1, steps: [] }), [definitions]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node<StepData>>(initial.nodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState(initial.edges);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [slug, setSlug] = useState('new-workflow');
+  const [name, setName] = useState('New Workflow');
+  const [version, setVersion] = useState(1);
+
+  const onConnect = useCallback((c: Connection) => setEdges(eds => addEdge(c, eds)), [setEdges]);
+  const selected = nodes.find(n => n.id === selectedId) ?? null;
+
+  const addStep = (stepKey: string) => {
+    const id = `n${Date.now()}`;
+    setNodes(nds => [...nds, {
+      id, position: { x: 260, y: nds.length * 60 + 20 },
+      data: { label: stepKey, step_key: stepKey, approver_type: 'none', approver_value: '',
+              rule_field: '', rule_operator: '', rule_value: '', parallel_group: '', approval_strategy: 'all' },
+    }]);
+  };
+
+  const patchSelected = (patch: Partial<StepData>) => {
+    if (!selected) return;
+    setNodes(nds => nds.map(n => n.id === selected.id
+      ? { ...n, data: { ...n.data, ...patch, label: patch.step_key ?? n.data.label } } : n));
+  };
+
+  const save = () => {
+    const stages = computeStages(nodes, edges);
+    const byStage = new Map<number, Node<StepData>[]>();
+    nodes.forEach(n => byStage.set(stages.get(n.id)!, [...(byStage.get(stages.get(n.id)!) ?? []), n]));
+
+    const steps = nodes.map(n => {
+      const d = n.data;
+      const sameStage = (byStage.get(stages.get(n.id)!) ?? []).slice().sort((a, b) => a.position.x - b.position.x);
+      return {
+        step_key: d.step_key,
+        stage: stages.get(n.id)!,
+        sort_order: sameStage.findIndex(m => m.id === n.id) + 1,
+        parallel_group: sameStage.length > 1 ? (d.parallel_group || 'group') : null,
+        approval_strategy: d.approval_strategy,
+        approvers: d.approver_type === 'none' || !d.approver_value ? null
+          : d.approver_type === 'role' ? { type: 'role', role: d.approver_value }
+          : d.approver_type === 'external' ? { type: 'external', email: d.approver_value }
+          : { type: 'user', id: Number(d.approver_value) || d.approver_value },
+        rule: d.rule_field && d.rule_operator
+          ? { field: d.rule_field, operator: d.rule_operator, value: isNaN(Number(d.rule_value)) ? d.rule_value : Number(d.rule_value) }
+          : null,
+        compensates: null,
+      };
+    }).sort((a, b) => a.stage - b.stage || a.sort_order - b.sort_order);
+
+    router.post('/workflow-builder', { slug, name, version, steps });
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-8">
+      <Head title="Workflow Builder" />
+      <h1 className="mb-1 text-2xl font-semibold tracking-tight">Workflow Builder</h1>
+      <p className="mb-6 text-sm text-zinc-500">
+        Drag steps from the palette, connect them in order, click a step to set its approver and rule.
+        If you already have saved workflows, the first one is loaded so you can see how it becomes a graph.
+        Saving computes stages from your connections.
+      </p>
+
+      <div className="mb-4 grid gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-3">
+        <label className={label}>Slug<input className={input} value={slug} onChange={e => setSlug(e.target.value)} /></label>
+        <label className={label}>Name<input className={input} value={name} onChange={e => setName(e.target.value)} /></label>
+        <label className={label}>Version<input type="number" min={1} className={input} value={version} onChange={e => setVersion(Number(e.target.value))} /></label>
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        {stepKeys.map(k => (
+          <button key={k} onClick={() => addStep(k)}
+            className="rounded-full border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs hover:bg-zinc-100">+ {k}</button>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-4 lg:flex-row">
+        <div className="h-[520px] flex-1 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+          <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
+            onConnect={onConnect} onNodeClick={(_, n) => setSelectedId(n.id)} fitView>
+            <Background /><Controls />
+          </ReactFlow>
+        </div>
+
+        <div className="w-full shrink-0 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm lg:w-72">
+          <h2 className="mb-3 text-sm font-semibold">Step settings</h2>
+          {!selected && <p className="text-sm text-zinc-500">Click a step in the graph to edit it. Select a step and press Delete to remove it, or drag from a step's dot to connect it to the next step.</p>}
+          {selected && (
+            <div className="space-y-4">
+              <label className={label}>Step key
+                <select className={input} value={selected.data.step_key} onChange={e => patchSelected({ step_key: e.target.value })}>
+                  {stepKeys.map(k => <option key={k} value={k}>{k}</option>)}
+                </select>
+              </label>
+              <label className={label}>Approver type
+                <select className={input} value={selected.data.approver_type}
+                  onChange={e => patchSelected({ approver_type: e.target.value as StepData['approver_type'] })}>
+                  <option value="none">none (runs automatically)</option>
+                  <option value="role">role</option><option value="user">user</option><option value="external">external</option>
+                </select>
+              </label>
+              <label className={label}>Approver value
+                <input className={input} value={selected.data.approver_value} placeholder="manager / 2 / a@b.com"
+                  onChange={e => patchSelected({ approver_value: e.target.value })} />
+              </label>
+              <label className={label}>Rule field
+                <input className={input} value={selected.data.rule_field} placeholder="amount (optional)" onChange={e => patchSelected({ rule_field: e.target.value })} />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className={label}>Operator
+                  <select className={input} value={selected.data.rule_operator} onChange={e => patchSelected({ rule_operator: e.target.value })}>
+                    <option value="">(no rule)</option>
+                    {['=', '!=', '>', '>=', '<', '<=', 'in', 'not_in', 'contains'].map(op => <option key={op} value={op}>{op}</option>)}
+                  </select>
+                </label>
+                <label className={label}>Value
+                  <input className={input} value={selected.data.rule_value} placeholder="500" onChange={e => patchSelected({ rule_value: e.target.value })} />
+                </label>
+              </div>
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Stage is not typed here — it comes from the connections when you save.
+              </p>
+            </div>
+          )}
+          <button onClick={save} className="mt-6 w-full rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700">
+            Save workflow
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function BuilderPage(props: { stepKeys: string[]; definitions: Definition[] }) {
+  return (<ReactFlowProvider><Builder {...props} /></ReactFlowProvider>);
+}

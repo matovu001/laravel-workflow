@@ -79,6 +79,74 @@ through a normal Inertia POST — React Flow's own `useNodesState` /
 `useEdgesState` manage the drag state, so no extra state library is
 needed there either.
 
+### Optional, React-only, auto-detected, and it asks first
+
+The React Flow builder is packaged as **stubs + an install command**, so
+it only ever lands in React apps:
+
+```bash
+php artisan workflow:install-react-builder
+```
+
+How it behaves:
+
+1. **Auto-detect.** It reads the app's `package.json`
+   (`Matrich\Workflow\Support\ReactAppDetector`): the builder is offered
+   only when `react` **and** `@inertiajs/react` are among the
+   dependencies and `resources/js` exists.
+2. **Ask.** In a React app it asks "Install the optional React Flow
+   workflow builder into this app?" — nothing is copied unless you say
+   yes (`--yes` skips the prompt for scripts).
+3. **Install.** It copies three stubs into YOUR app —
+   `app/Http/Controllers/WorkflowBuilderController.php`,
+   `resources/js/pages/workflow/builder.tsx`,
+   `routes/workflow-builder.php` — and adds one marked require line to
+   `routes/web.php` (idempotent; existing files are never overwritten
+   without `--force`). It then prints the last step:
+   `npm install @xyflow/react`.
+4. **Non-React apps:** the command detects no React, reports that, and
+   changes nothing — even with `--yes`.
+
+One honest limit: a Composer package **cannot** prompt during
+`composer require` (packages run no interactive code then), so the
+"ask" happens when you run this command — the same pattern as
+`breeze:install` and friends.
+
+## The Livewire alternative
+
+Livewire apps don't need a node-graph library — and for this engine a
+node graph is not even the best shape. The engine thinks in **stages**,
+so the Livewire builder is a **stage board** (think Kanban):
+
+- Each **column is a stage**; cards in the same column run in parallel;
+  card order inside a column is `sort_order`.
+- Drag cards between columns with **SortableJS** (a small framework-free
+  JS library Livewire apps commonly load anyway), or use the arrow
+  buttons on each card — both call the same component methods
+  (`moveStage`, `moveOrder`, `reorderSteps`). All state lives in the
+  Livewire component on the server; the JS only assists the drag.
+- Clicking a card opens its approver/rule settings, bound with
+  `wire:model` into the component's step array. Saving validates against
+  the StepRegistry and writes the same definition + step rows as every
+  other UI.
+
+Same opt-in pattern as React, different evidence: Livewire is a PHP
+dependency, so detection reads **composer.json** (the React detector
+reads package.json):
+
+```bash
+php artisan workflow:install-livewire-builder   # detects livewire/livewire, asks, installs
+```
+
+It copies `app/Livewire/WorkflowBuilder.php`,
+`resources/views/livewire/workflow-builder.blade.php` and
+`routes/workflow-builder-livewire.php` into the host app and wires the
+routes the same idempotent way. The page renders inside the app's own
+Livewire layout (config `livewire.layout`). Non-Livewire apps get
+nothing. (Other graph libraries — Drawflow, Rete.js — can bridge to
+Livewire the same way SortableJS does, via JS events into component
+methods, if you ever want true free-form nodes in a Livewire app.)
+
 ## Customising the views
 
 ```bash

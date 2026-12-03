@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
+use Matrich\Workflow\Models\WorkflowDefinition;
+use Matrich\Workflow\Services\StepRegistry;
+
+/**
+ * Backs the React Flow builder page (resources/js/pages/workflow/builder.tsx).
+ *
+ * The page sends STRUCTURED steps (approvers / rule already arrays, stage
+ * computed from the graph's edges — see the page's save() function).
+ * This controller validates and writes exactly what the package's Blade
+ * UI writes: one workflow_definitions row + workflow_definition_steps rows.
+ */
+class WorkflowBuilderController extends Controller
+{
+    public function index(StepRegistry $registry): Response
+    {
+        $definitions = WorkflowDefinition::with('steps')->orderBy('slug')->get()
+            ->map(fn (WorkflowDefinition $d) => [
+                'slug' => $d->slug, 'name' => $d->name, 'version' => $d->version,
+                'steps' => $d->steps->map(fn ($s) => [
+                    'step_key' => $s->step_key, 'stage' => $s->stage, 'sort_order' => $s->sort_order,
+                    'parallel_group' => $s->parallel_group, 'approval_strategy' => $s->approval_strategy ?? 'all',
+                    'approvers' => $s->approvers, 'rule' => $s->rule, 'compensates' => $s->compensates,
+                ])->all(),
+            ])->all();
+
+        return Inertia::render('workflow/builder', [
+            'stepKeys' => array_keys($registry->all()),
+            'definitions' => $definitions,
+        ]);
+    }
+
+    public function store(Request $request, StepRegistry $registry)
+    {
+        $data = $request->validate([
+            'slug' => ['required', 'string', 'regex:/^[a-z0-9\-]+$/'],
+            'name' => ['required', 'string', 'max:255'],
+            'version' => [
+                'required', 'integer', 'min:1',
+                Rule::unique('workflow_definitions', 'version')->where('slug', $request->input('slug')),
+            ],
+            'steps' => ['required', 'array', 'min:1'],
+            'steps.*.step_key' => ['required', Rule::in(array_keys($registry->all()))],
+            'steps.*.stage' => ['required', 'integer', 'min:1'],
+            'steps.*.sort_order' => ['nullable', 'integer', 'min:0'],
+            'steps.*.parallel_group' => ['nullable', 'string'],
+            'steps.*.approval_strategy' => ['nullable', Rule::in(['all', 'any', 'majority'])],
+            'steps.*.approvers' => ['nullable', 'array'],
+            'steps.*.rule' => ['nullable', 'array'],
+            'steps.*.compensates' => ['nullable', 'string'],
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $definition = WorkflowDefinition::create([
+                'slug' => $data['slug'], 'name' => $data['name'],
+                'version' => $data['version'], 'is_active' => true,
+            ]);
+
+            foreach ($data['steps'] as $step) {
+                $definition->steps()->create([
+                    'step_key' => $step['step_key'],
+                    'stage' => $step['stage'],
+                    'sort_order' => $step['sort_order'] ?? 1,
+                    'parallel_group' => $step['parallel_group'] ?? null,
+                    'approval_strategy' => $step['approval_strategy'] ?? 'all',
+                    'approvers' => $step['approvers'] ?? null,
+                    'rule' => $step['rule'] ?? null,
+                    'compensates' => $step['compensates'] ?? null,
+                    'is_active' => true,
+                ]);
+            }
+        });
+
+        return redirect()->route('workflow-builder.index')
+            ->with('success', "Workflow '{$data['slug']}' created in the builder.");
+    }
+}
